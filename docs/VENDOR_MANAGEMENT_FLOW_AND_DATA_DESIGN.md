@@ -169,7 +169,7 @@ The existing migration is present in repository history; repository presence doe
 - Master Vendor should be group-scoped, with a unique composite key such as `(id, group_id)`; the Procurement reference should validate `(vendor_id, group_id)` against that key so cross-group attachment is impossible at the database level.
 - On selection, synchronize `supplier` to the vendor's display name for compatibility with current Procurement/Finance UI and the existing expense trigger. Keep `vendor_id` as the canonical identity; do not rely on supplier text for joins.
 - The existing Finance transaction should continue to reference the Procurement item via `procurement_item_id`. A separate `transactions.vendor_id` is not required for MVP because the trace path is Finance transaction → Procurement item → Master Vendor.
-- If vendor is renamed later, historical transaction descriptions/reference should not be unexpectedly rewritten unless current Procurement edit semantics explicitly do so. Preserve the event purchase snapshot where needed.
+- Current implementation policy: renaming a Master Vendor refreshes the linked Procurement supplier snapshot. If the Procurement item already has a Finance expense, the existing Procurement → Finance synchronization updates that same linked transaction's reference (unique `procurement_item_id`), rather than creating a duplicate. This is an intentional current-name display policy; confirm whether immutable purchase-time snapshots are preferred before production migration.
 - No new event-vendor association table is recommended for MVP: the existing Procurement item already represents the event's purchased requirement. Add a separate event association only if a real booking/communication workflow requires fields not represented by Procurement.
 
 This refines the earlier generic model: reuse the current Procurement and Finance structures rather than introducing a second procurement or vendor-payment layer.
@@ -195,3 +195,10 @@ The migration is **not applied** to Supabase. The Vendor feature is not runtime-
 Owner Master Vendor CRUD/archive UI and the optional Procurement selector have been added to the stacked PR #40. The Server Action scopes reads/writes to the Owner's group and rejects archived vendors for new Procurement. The selected Vendor name is retained in the existing supplier snapshot for Finance compatibility.
 
 The migration is still unapplied. Before the column exists, Procurement omits vendor_id and continues using the manual supplier field. Panitia read policy was refined to permit read access to a group's vendor master only when the Panitia is assigned to an event in that group; mutation remains Owner-only.
+
+
+### Vendor rename synchronization review (1 December 2026)
+
+Code review found that editing a Master Vendor name would otherwise leave the existing `procurement_items.supplier` snapshot stale, even though the Procurement UI displays the current name through `vendor_id`. The Vendor migration draft now adds an `after update of name` trigger to update supplier snapshots for linked Procurement items. The existing Finance synchronization trigger listens to supplier updates and upserts the same unique `transactions.procurement_item_id` expense, so this path should update the existing linked expense rather than create a second one.
+
+This behavior is implemented in the migration draft only and has **not been tested against Supabase**. Confirm the intended historical naming policy and verify trigger/RLS behavior in a test database before applying.
