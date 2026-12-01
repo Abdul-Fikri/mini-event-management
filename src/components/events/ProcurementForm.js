@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { saveProcurementItem } from "@/actions/procurement";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -292,7 +293,7 @@ export default function ProcurementForm({
       </div>
 
       <div>
-        <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Master Vendor (opsional)</label>
+        <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Vendor Event (opsional)</label>
         <select
           id={"proc-vendor-" + (item?.id ?? "new")}
           name="vendor_id"
@@ -300,12 +301,14 @@ export default function ProcurementForm({
           onChange={(event) => setVendorId(event.target.value)}
           className={selectClass}
         >
-          <option value="">Tidak menggunakan Master Vendor</option>
+          <option value="">Tidak memilih Vendor (isi Supplier manual)</option>
           {vendors.map((vendor) => <option key={vendor.id} value={vendor.id} disabled={vendor.status === "archived" && vendor.id !== item?.vendor_id}>{vendor.name}{vendor.status === "archived" ? " (diarsipkan)" : ""}</option>)}
         </select>
+        <p className="mt-1 text-xs text-slate-500">Vendor yang tersedia berasal dari menu Vendor Event.</p>
+        {vendors.length === 0 ? <Link href={`/events/${eventId}/vendors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
         {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
         {vendorId ? (
-          <p className="mt-1 text-xs text-slate-500">Nama Supplier akan mengikuti Master Vendor yang dipilih.</p>
+          <p className="mt-1 text-xs text-slate-500">Nama Supplier mengikuti Vendor Event yang dipilih. Harga final tetap dicatat di Pengadaan.</p>
         ) : (
           <TextField
             id={"proc-supplier-" + (item?.id ?? "new")}
