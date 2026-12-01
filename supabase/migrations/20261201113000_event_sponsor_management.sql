@@ -133,4 +133,60 @@ comment on table public.event_sponsors is 'Event-scoped sponsor partnerships; no
 comment on table public.sponsor_contributions is 'Sponsor cash, product, service, facility, and other contributions; estimated values are not cash transactions.';
 comment on table public.sponsor_benefits is 'Organizer deliverables promised to each event sponsor.';
 comment on table public.sponsor_receipts is 'Actual partial or full cash receipts; trigger creates exactly one linked Finance income transaction.';
+
+-- Allow donated/in-kind sponsor fulfillment to be tracked in Procurement without creating a cash expense.
+alter table public.procurement_items
+  add column fulfillment_source text not null default 'other'
+    check (fulfillment_source in ('vendor','sponsor','other')),
+  add column sponsor_contribution_id uuid;
+
+update public.procurement_items
+set fulfillment_source = case when vendor_id is not null then 'vendor' else 'other' end;
+
+alter table public.procurement_items
+  drop constraint if exists procurement_items_procurement_type_check;
+alter table public.procurement_items
+  add constraint procurement_items_procurement_type_check
+  check (procurement_type = any (array['purchase','borrow','inventory','sponsor']));
+
+alter table public.procurement_items
+  add constraint procurement_items_sponsor_contribution_fkey
+  foreign key (sponsor_contribution_id,event_id,group_id)
+  references public.sponsor_contributions(id,event_id,group_id) on delete restrict,
+  add constraint procurement_items_sponsor_source_check
+  check (
+    (fulfillment_source = 'sponsor' and sponsor_contribution_id is not null and vendor_id is null and procurement_type = 'sponsor')
+    or
+    (fulfillment_source <> 'sponsor' and sponsor_contribution_id is null and procurement_type <> 'sponsor')
+  );
+
+create index procurement_items_sponsor_contribution_idx
+  on public.procurement_items(group_id,event_id,sponsor_contribution_id)
+  where sponsor_contribution_id is not null;
+
+create or replace function public.validate_procurement_sponsor_contribution()
+returns trigger language plpgsql set search_path = public as $
+declare contribution_type text; contribution_status text;
+begin
+  if new.fulfillment_source = 'sponsor' then
+    select contribution_type, status into contribution_type, contribution_status
+    from public.sponsor_contributions
+    where id = new.sponsor_contribution_id and event_id = new.event_id and group_id = new.group_id;
+    if contribution_type is null or contribution_type = 'cash' or contribution_status = 'cancelled' then
+      raise exception 'Procurement must reference an active non-cash sponsor contribution.';
+    end if;
+  end if;
+  return new;
+end;
+$;
+create trigger procurement_items_validate_sponsor_contribution
+before insert or update of fulfillment_source,sponsor_contribution_id,event_id,group_id
+on public.procurement_items
+for each row execute function public.validate_procurement_sponsor_contribution();
+
+comment on column public.procurement_items.fulfillment_source is
+  'Where the event requirement is fulfilled: vendor purchase/borrow, sponsor in-kind contribution, or other/internal source.';
+comment on column public.procurement_items.sponsor_contribution_id is
+  'Optional event-scoped non-cash sponsor contribution. Sponsor fulfillment uses procurement_type=sponsor and never syncs a cash expense.';
+
 commit;
