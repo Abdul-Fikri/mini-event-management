@@ -94,6 +94,12 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
  const expenseError=validateTypeAndExpense(parsed.data,hasLinkedExpense,values);
  if(expenseError)return expenseError;
 
+ const {error:vendorColumnError}=await supabase.from("procurement_items").select("vendor_id").limit(1);
+ const hasVendorColumn=!vendorColumnError;
+ if(!hasVendorColumn&&parsed.data.vendor_id){
+  return {...empty,message:"Master Vendor belum tersedia pada database. Terapkan migration Vendor terlebih dahulu.",errors:{vendor_id:"Migration Master Vendor belum diterapkan."},values};
+ }
+
  const isPurchase=parsed.data.procurement_type==="purchase";
  const isBorrow=parsed.data.procurement_type==="borrow";
  const transitioningToPurchased=isPurchase&&purchasedStatuses.has(parsed.data.status)&&(!existingItem||!purchasedStatuses.has(existingItem.status)||existingItem.procurement_type!=="purchase");
@@ -109,6 +115,7 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   group_id:group.id,
   event_id:eventId
  };
+ if(!hasVendorColumn)delete payload.vendor_id;
  const query=itemId
   ?supabase.from("procurement_items").update(payload).eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).select("id").maybeSingle()
   :supabase.from("procurement_items").insert(payload).select("id").single();
