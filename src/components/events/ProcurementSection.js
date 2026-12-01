@@ -60,6 +60,7 @@ export default function ProcurementSection({ eventId, items, members, categories
       {procurementError === "not_purchase" ? <Alert>Hanya jenis Pembelian yang dapat dicatat ke Keuangan.</Alert> : null}
       {procurementError === "not_returnable" ? <Alert>Hanya barang Peminjaman yang sedang dipinjam yang dapat ditandai dikembalikan.</Alert> : null}
       {procurementError === "return_failed" ? <Alert>Barang belum berhasil ditandai dikembalikan. Coba lagi.</Alert> : null}
+      {procurementError === "vendor_event_unavailable" ? <Alert>Daftar Vendor Event belum tersedia. Buka menu Vendor Event atau periksa migration.</Alert> : null}
 
       {!standalone ? (
         <>
