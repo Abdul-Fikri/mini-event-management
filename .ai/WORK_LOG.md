@@ -343,3 +343,12 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - Added explicit workspace selection: login resets linked Panitia to Panitia workspace; Owner dashboard entry uses a server action that sets an HttpOnly `mem_workspace=owner` cookie; logout clears it. `requireGroup` redirects a Panitia account to `/panitia` unless Owner workspace was explicitly selected. `/onboarding` redirects linked Panitia to profile settings.
 - Updated role and product documentation in the same branch. No DB migration, production SQL, merge, or deployment.
 - Verification still pending: inspect final diff, lint/build, direct URL checks, create group, account with both Panitia and Owner access, cookie behavior, RLS, Preview, and Owner UAT.
+
+
+## 1 December 2026 — Master Vendor planning and clean code standard (same PR #39)
+
+- Owner proposed a general Vendor/Master Vendor module for vendors of any type used by events. Recommended model: reusable group-level Master Vendor directory plus event-specific vendor usage/booking details; separate master indicative prices from event final price; optional flexible categories/tags; connect vendor selection to Procurement without bypassing existing Procurement → Finance rules.
+- Added `docs/VENDOR_MASTER_REQUIREMENTS.md` with product scope, data concepts, UX, access boundaries, integration rules, and open decisions. This is documentation/requirements only; no Vendor UI/schema/migration was implemented.
+- Added `docs/CLEAN_CODE_STANDARDS.md`: target 300–500 physical lines/file, assess decomposition near 300, absolute cap 600 lines; no file may exceed 600. Split by responsibility and avoid artificial micro-files/line manipulation.
+- Updated Handbook, README, Implementation Status, Role Owner/Panitia, Project Context, Project Status. All updates remain on `feat/panitia-create-own-group` and PR #39; no separate PR.
+- No migration, production SQL/data change, merge, or deployment. Documentation only for the new Vendor feature.
