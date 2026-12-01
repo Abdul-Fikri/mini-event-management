@@ -4,7 +4,7 @@
 begin;
 
 -- Fail early with a clear message if prerequisite migrations/schema are absent.
-do $
+do $$
 begin
   if to_regclass('public.groups') is null
      or to_regclass('public.procurement_items') is null then
@@ -26,7 +26,7 @@ begin
     raise exception 'Vendor migration requires procurement_items.supplier text column.';
   end if;
 end;
-$;
+$$;
 
 create table public.vendors (
   id uuid primary key default gen_random_uuid(),
@@ -158,7 +158,7 @@ create or replace function public.sync_vendor_name_to_procurement_snapshot()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.name is distinct from old.name then
     update public.procurement_items
@@ -169,7 +169,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists vendors_sync_procurement_snapshot on public.vendors;
 create trigger vendors_sync_procurement_snapshot
