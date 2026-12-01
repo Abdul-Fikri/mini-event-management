@@ -276,3 +276,10 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Added draft SQL migration on `feat/vendor-master-migration`: group-scoped `vendors`, nullable `procurement_items.vendor_id`, group-composite FK, owner/panitia read RLS, and supplier snapshot trigger.
 - Migration is not applied to any Supabase database; verify remote migration history/schema before applying. No CRUD UI, Server Actions, or vendor selection integration yet.
 - Work is isolated from PR #39 by a stacked feature branch based on PR #39 head; review PR dependency before merging.
+
+
+## Vendor Master progress — 1 December 2026
+- Implemented in branch feat/vendor-master-migration: Owner Master Vendor page, create/edit/archive/reactivate actions, validation, navigation, and optional Procurement vendor selector/display.
+- Existing supplier text remains as compatibility snapshot; Finance integration is unchanged.
+- Procurement handles pre-migration schema by omitting vendor_id when the column is not present; choosing a Vendor requires migration availability.
+- PR #40 remains draft/open and depends on PR #39. Migration not applied to Supabase. Automated tests and lint/build are still pending.
