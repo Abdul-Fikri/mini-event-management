@@ -27,7 +27,7 @@ export default async function EventProcurementPage({ params, searchParams }) {
   const linkedProcurementIds = (linkedTransactions ?? []).map((transaction) => transaction.procurement_item_id).filter(Boolean);
   const vendors = (eventVendorRows ?? []).filter((row) => row.vendor).map((row) => ({
     ...row.vendor,
-    status: row.status === "active" && row.vendor.status === "active" ? "active" : "archived",
+    status: row.status === "active" && row.vendor.status === "active" && row.booking_status !== "cancelled" ? "active" : "archived",
   }));
   const procurementError = query?.procurement_error ?? (eventVendorError ? "vendor_event_unavailable" : "");
   return <ProcurementSection eventId={id} items={items ?? []} members={members ?? []} categories={categories ?? []} vendors={vendors} linkedProcurementIds={linkedProcurementIds} procurementError={procurementError}/>;
