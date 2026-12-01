@@ -3,6 +3,31 @@
 -- Review remote migration history and schema before applying to Supabase.
 begin;
 
+-- Fail early with a clear message if prerequisite migrations/schema are absent.
+do $
+begin
+  if to_regclass('public.groups') is null
+     or to_regclass('public.procurement_items') is null then
+    raise exception 'Vendor migration requires groups and procurement_items tables.';
+  end if;
+  if to_regprocedure('public.set_updated_at()') is null then
+    raise exception 'Vendor migration requires public.set_updated_at() from the initial schema.';
+  end if;
+  if to_regprocedure('public.is_event_member(uuid)') is null then
+    raise exception 'Vendor migration requires 20261108_owner_panitia_foundation.sql (is_event_member).';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public'
+       and table_name = 'procurement_items'
+       and column_name = 'supplier'
+       and data_type = 'text'
+  ) then
+    raise exception 'Vendor migration requires procurement_items.supplier text column.';
+  end if;
+end;
+$;
+
 create table public.vendors (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null,
