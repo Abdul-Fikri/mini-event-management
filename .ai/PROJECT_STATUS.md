@@ -269,3 +269,10 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - No Vendor migration exists yet; there is no Vendor SQL for the Owner to apply from this task.
 - Reviewed existing Procurement–Finance migration/source: vendor integration should reuse Procurement and its existing linked Finance expense, not add a second transaction path.
 - No local lint/build/browser E2E or latest-head Preview verification was performed in this session.
+
+
+## Vendor Master — 1 December 2026
+- Vendor flow and logical design reviewed against existing Procurement/Finance implementation.
+- Added draft SQL migration on `feat/vendor-master-migration`: group-scoped `vendors`, nullable `procurement_items.vendor_id`, group-composite FK, owner/panitia read RLS, and supplier snapshot trigger.
+- Migration is not applied to any Supabase database; verify remote migration history/schema before applying. No CRUD UI, Server Actions, or vendor selection integration yet.
+- Work is isolated from PR #39 by a stacked feature branch based on PR #39 head; review PR dependency before merging.
