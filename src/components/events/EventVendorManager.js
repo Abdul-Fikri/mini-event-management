@@ -40,7 +40,7 @@ export default function EventVendorManager({
   ]));
   const message = {
     already_added: "Vendor ini sudah ditambahkan ke event.",
-    vendor_unavailable: "Vendor tidak ditemukan atau sudah diarsipkan di Master Vendor.",
+    vendor_unavailable: "Vendor tidak tersedia atau sudah diarsipkan di Master Vendor. Aktifkan kembali Master Vendor terlebih dahulu.",
     invalid: "Periksa kembali data Vendor Event. Layanan maksimal 300 karakter dan catatan maksimal 1.000 karakter.",
     save_failed: "Vendor Event gagal disimpan. Muat ulang halaman dan coba lagi.",
   }[errorCode];
@@ -126,7 +126,7 @@ export default function EventVendorManager({
                   <select name="booking_status" defaultValue={eventVendor.booking_status} aria-label={"Status kerja sama " + (vendor?.name ?? "Vendor")} className="rounded-lg border border-[#D8E3ED] bg-white px-3 py-2 text-xs text-slate-700">
                     {Object.entries(bookingLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
-                  <Button type="submit" size="sm" variant="secondary">Simpan status</Button>
+                  <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs">Simpan status</Button>
                 </form>
               </div>
               <p className="text-xs text-slate-500">Harga, jumlah, dan transaksi tetap dikelola di <Link className="font-semibold text-[#407BB0] hover:underline" href={`/events/${eventId}/pengadaan`}>Pengadaan</Link> dan <Link className="font-semibold text-[#407BB0] hover:underline" href={`/events/${eventId}/keuangan`}>Keuangan</Link>.</p>
