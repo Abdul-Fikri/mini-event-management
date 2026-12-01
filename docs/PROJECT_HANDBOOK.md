@@ -137,6 +137,7 @@ Status rinci dan checklist pengujian berada di [Implementation Status](IMPLEMENT
 | Rundown | CRUD agenda/timeline kegiatan dan PIC |
 | Tugas | Kanban pekerjaan dengan empat kolom status, drag-and-drop, pilihan status alternatif, serta CRUD pekerjaan, PIC, deadline, dan prioritas |
 | Pengadaan | CRUD kebutuhan, kuantitas, estimasi/aktual, supplier, PIC, kategori, tanggal dan status; Dipesan menjadi komitmen dan Sudah dibeli otomatis membuat pengeluaran |
+| Master Vendor | **Direncanakan**: direktori vendor reusable milik grup yang dapat digunakan pada berbagai event; requirements di `VENDOR_MASTER_REQUIREMENTS.md` |
 | Keuangan | Kategori anggaran, seluruh transaksi pemasukan/pengeluaran, komitmen pembelian dari Pengadaan, dan saldo kas |
 | Ekspor | CSV susunan panitia, rundown, tugas, pengadaan, keuangan, anggota |
 | Workspace Panitia | Melihat event yang ditugaskan dan detail operasional read-only |
@@ -280,6 +281,8 @@ Jangan deploy, mengubah env production, atau mengubah domain tanpa instruksi eks
 - [Event Divisions Requirements](EVENT_DIVISIONS_REQUIREMENTS.md)
 - [Resources](RESOURCES.md)
 - [Role Owner dan Panitia](ROLE-OWNER-PANITIA.md)
+- [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md) — konsep direktori vendor reusable untuk organisasi/event
+- [Clean Code Standards](CLEAN_CODE_STANDARDS.md) — batas ukuran file dan prinsip pemecahan modul
 - [Undangan Panitia](UNDANGAN-PANITIA.md)
 - [Implementasi Rubrik UAS](IMPLEMENTASI-RUBRIK-UAS.md)
 
@@ -478,3 +481,12 @@ Pada form tambah/edit Pengadaan, berpindah jenis Pembelian, Peminjaman, atau Inv
 - Perubahan database memerlukan migration `20261128_member_account_management.sql` yang menambahkan `members.account_email` dan backfill email akun yang sudah terhubung.
 - Environment server harus memiliki `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY`; jangan pernah memakai key privileged di browser atau commit ke repository.
 - Penghapusan anggota dan akun terkait harus diperlakukan sebagai operasi sensitif dan diverifikasi saat pengujian.
+
+
+## Master Vendor — arah fitur
+
+Master Vendor direncanakan sebagai direktori vendor reusable tingkat grup/organisasi untuk berbagai jenis kebutuhan event, bukan daftar yang terikat pada satu event atau kategori vendor tertentu. Data kontak/layanan/harga indikatif disimpan sebagai master; detail penawaran, booking, PIC internal, dan harga final disimpan pada penggunaan vendor di event. Integrasi dengan Pengadaan harus menjaga alur Pengadaan → Keuangan yang sudah ada. Fitur ini belum diimplementasikan dan belum memiliki schema/migration. Lihat [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md).
+
+## Clean Code — batas ukuran file
+
+Project mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): target file 300–500 baris, evaluasi pemecahan saat mendekati 300 baris, dan **batas absolut 600 baris per file**. Jangan menambah tanggung jawab baru pada file yang mendekati batas; pecah berdasarkan domain/tanggung jawab yang jelas. Standar berlaku untuk file engineering yang dipelihara.
