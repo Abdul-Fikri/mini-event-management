@@ -126,15 +126,19 @@ create policy vendors_owner_all on public.vendors
      where g.id = vendors.group_id and g.owner_id = (select auth.uid())
   ));
 
--- Panitia can read only vendors already linked to Procurement in their event.
+-- Panitia assigned to any event in this group can read the master list
+-- to choose a vendor for new Procurement. Their event scope is enforced again
+-- when saving the Procurement item; Owner-only policy still controls writes.
 create policy vendors_panitia_read on public.vendors
   for select to authenticated
-  using (exists (
-    select 1 from public.procurement_items p
-     where p.vendor_id = vendors.id
-       and p.group_id = vendors.group_id
-       and public.is_event_member(p.event_id)
-  ));
+  using (
+    exists (
+      select 1
+        from public.events e
+       where e.group_id = vendors.group_id
+         and public.is_event_member(e.id)
+    )
+  );
 
 revoke all on function public.sync_procurement_vendor_snapshot() from public, anon;
 grant execute on function public.sync_procurement_vendor_snapshot() to authenticated;
