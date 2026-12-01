@@ -247,3 +247,10 @@ The migration is authored in branch `feat/procurement-types-and-loans` and has n
 Migration `20261128_member_account_management.sql` menambahkan kolom nullable `members.account_email`, melakukan backfill dari `auth.users.email` untuk akun Panitia yang sudah terhubung, dan menambahkan unique index case-insensitive pada email akun yang tidak null. Migration ini additive dan harus diterapkan di Supabase SQL Editor sebelum deploy versi pengelolaan akun Panitia. Tidak menjalankan ulang `schema.sql`.
 
 Akun dibuat/diperbarui melalui Supabase Admin Auth API di Server Action setelah Owner melewati `requireGroup()`. Operasi memerlukan `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` server-only. Password awal hanya diteruskan ke Auth API dan tidak ditulis ke tabel.
+
+
+## Vendor migration status — 1 December 2026
+- There is currently **no Vendor migration file** in the Vendor planning task/PR #39. The Vendor data model is documentation only; do not paste or run a Vendor SQL migration yet.
+- When implementation starts, first reconcile the actual Supabase migration history and schema with repository migrations. Apply only migrations confirmed missing from the target database; do not re-run files based only on their presence in GitHub.
+- The Vendor implementation should add a group-scoped Master Vendor and a nullable group-validated vendor reference on existing Procurement items, preserving the existing `supplier` text field. Finance remains linked through existing `transactions.procurement_item_id`; no new vendor payment ledger is planned.
+- PR #39 is open/draft/unmerged and contains no Vendor database changes.
