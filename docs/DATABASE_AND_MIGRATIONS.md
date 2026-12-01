@@ -264,7 +264,7 @@ The draft is additive and:
 - Creates `public.vendors`, scoped to one `groups` row, with flexible category/tags, optional contact/profile fields, and `active`/`archived` status.
 - Adds nullable `procurement_items.vendor_id` and a composite `(vendor_id, group_id)` foreign key. Existing rows remain unlinked and valid.
 - Keeps `procurement_items.supplier` as a compatibility/display snapshot because the current Finance expense trigger reads it. A trigger copies the selected active vendor name into `supplier`; the stable identity is `vendor_id`.
-- Allows Owner CRUD only for the Owner's group. Panitia receives read-only access only when the vendor is already referenced by Procurement in an event assigned to that Panitia. Cross-group vendor attachment is rejected by the composite FK.
+- Allows Owner CRUD only for the Owner's group. Panitia assigned to an event in the group receives read-only access to that group's master list for selection. Cross-group vendor attachment is rejected by the composite FK.
 - Does not add `transactions.vendor_id`, an event-vendor join table, or a vendor payment ledger. Finance trace remains through `transactions.procurement_item_id`.
 
 **Not applied to Supabase.** Before applying, reconcile the target's remote migration history and actual columns/constraints/policies. Review the SQL, then apply only after explicit Owner approval. Repository file presence is not proof of remote application.
