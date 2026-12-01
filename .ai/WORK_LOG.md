@@ -374,3 +374,12 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - Confirmed `supplier` text is consumed by existing Finance expense reference; preserved it and made `vendor_id` canonical, with a trigger snapshot on vendor selection.
 - Added `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on `feat/vendor-master-migration`. Not run against Supabase; no production DB action performed.
 - Next: review SQL and migration order/remote history, apply only with Owner approval, then implement Vendor CRUD and Procurement selector, add tests, and validate Finance idempotency.
+
+
+## 2026-12-01 — Vendor UI and Procurement integration draft
+- Added src/lib/validators/vendor.js, src/actions/vendors.js, /vendors route, and VendorManager UI for Owner create/edit/archive/reactivate.
+- Added Master Vendor navigation and optional vendor selector to Procurement form and item display.
+- Added server-side group/active validation and supplier snapshot synchronization; retained compatibility when the migration column is absent.
+- Refined Panitia SELECT RLS so assigned Panitia can read the group's master vendor list for event Procurement selection; writes remain Owner-only.
+- Updated vendor migration and docs. No Supabase migration applied. No local lint/build or automated DB/RLS tests performed.
+- Next: inspect latest branch diff, run lint/build in a repo runtime, verify preview with migration on a test DB, and add CRUD/Procurement/RLS integration tests before marking PR ready.
