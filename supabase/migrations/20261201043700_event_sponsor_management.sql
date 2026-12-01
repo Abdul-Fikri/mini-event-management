@@ -165,7 +165,7 @@ create index procurement_items_sponsor_contribution_idx
   where sponsor_contribution_id is not null;
 
 create or replace function public.validate_procurement_sponsor_contribution()
-returns trigger language plpgsql set search_path = public as $
+returns trigger language plpgsql set search_path = public as $function$
 declare v_contribution_type text; v_contribution_status text;
 begin
   if new.fulfillment_source = 'sponsor' then
@@ -178,7 +178,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 create trigger procurement_items_validate_sponsor_contribution
 before insert or update of fulfillment_source,sponsor_contribution_id,event_id,group_id
 on public.procurement_items
@@ -192,7 +192,7 @@ comment on column public.procurement_items.sponsor_contribution_id is
 
 -- Existing purchase-sync triggers must treat sponsor in-kind fulfillment as non-cash.
 create or replace function public.prepare_procurement_purchase_date()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $function$
 begin
   if new.procurement_type <> 'purchase' then
     new.purchased_date := null;
@@ -207,10 +207,10 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 create or replace function public.sync_procurement_expense()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $function$
 declare linked_transaction_id uuid;
 begin
   if new.fulfillment_source = 'sponsor' or new.procurement_type = 'sponsor' then
@@ -233,6 +233,6 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 commit;
