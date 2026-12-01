@@ -17,6 +17,7 @@ export default function ProcurementForm({
   members,
   categories,
   vendors = [],
+  sponsorContributions = [],
   item = null,
   returnTo = `/events/${eventId}/pengadaan`,
 }) {
@@ -28,8 +29,11 @@ export default function ProcurementForm({
   const [type, setType] = useState(value("procurement_type") || "purchase");
   const [status, setStatus] = useState(value("status") || "not_started");
   const [vendorId, setVendorId] = useState(value("vendor_id") || "");
+  const [fulfillmentSource, setFulfillmentSource] = useState(value("fulfillment_source") || (item?.vendor_id ? "vendor" : "other"));
+  const [sponsorContributionId, setSponsorContributionId] = useState(value("sponsor_contribution_id") || "");
   const isPurchase = type === "purchase";
   const isBorrow = type === "borrow";
+  const isSponsor = type === "sponsor";
   const statusOptions = isPurchase
     ? [
         ["not_started", "Belum dimulai"],
@@ -41,20 +45,24 @@ export default function ProcurementForm({
       ]
     : [
         ["not_started", "Belum dimulai"],
-        ["requested", isBorrow ? "Menunggu peminjaman" : "Diminta"],
-        ["ready", isBorrow ? "Sedang dipinjam" : "Siap digunakan"],
+        ["requested", isBorrow ? "Menunggu peminjaman" : isSponsor ? "Menunggu kontribusi" : "Diminta"],
+        ["ready", isBorrow ? "Sedang dipinjam" : isSponsor ? "Kontribusi diterima / siap digunakan" : "Siap digunakan"],
         ["not_needed", "Tidak diperlukan"],
       ];
   const typeLabel = isPurchase
     ? "Pembelian"
     : isBorrow
       ? "Peminjaman"
-      : "Inventaris";
+      : isSponsor
+        ? "Kontribusi Sponsor"
+        : "Inventaris";
   const supplierLabel = isPurchase
     ? "Supplier / toko"
     : isBorrow
       ? "Pemilik / pemberi pinjaman"
-      : "Sumber inventaris";
+      : isSponsor
+        ? "Kontribusi Sponsor"
+        : "Sumber inventaris";
   const defaultPurchaseDate = value("purchased_date") || "";
 
   // Server Action returns submitted values on validation/business-rule errors.
@@ -66,6 +74,8 @@ export default function ProcurementForm({
     if (submitted.procurement_type) setType(submitted.procurement_type);
     if (submitted.status) setStatus(submitted.status);
     if (submitted.vendor_id !== undefined) setVendorId(submitted.vendor_id || "");
+    if (submitted.fulfillment_source) setFulfillmentSource(submitted.fulfillment_source);
+    if (submitted.sponsor_contribution_id !== undefined) setSponsorContributionId(submitted.sponsor_contribution_id || "");
   }, [state.values]);
 
   // TextField and MoneyField use defaultValue. Changing this key after an
@@ -95,6 +105,8 @@ export default function ProcurementForm({
           onChange={(event) => {
             const next = event.target.value;
             setType(next);
+            if (next === "sponsor") { setFulfillmentSource("sponsor"); setVendorId(""); }
+            else if (fulfillmentSource === "sponsor") { setFulfillmentSource("other"); setSponsorContributionId(""); }
             if (next !== "purchase" && ["ordered", "purchased"].includes(status)) {
               setStatus("requested");
             }
@@ -104,13 +116,16 @@ export default function ProcurementForm({
           <option value="purchase">Pembelian</option>
           <option value="borrow">Peminjaman</option>
           <option value="inventory">Inventaris tersedia</option>
+          <option value="sponsor">Kontribusi Sponsor (non-tunai)</option>
         </select>
         <p className="mt-1 text-xs text-zinc-500">
           {isPurchase
             ? "Pembelian dapat menjadi komitmen dan pengeluaran Keuangan."
             : isBorrow
               ? "Barang dipinjam; tidak membuat transaksi Keuangan dan dapat ditandai sudah dikembalikan."
-              : "Barang sudah tersedia; tidak membuat transaksi Keuangan."}
+              : isSponsor
+                ? "Barang atau jasa kontribusi sponsor dicatat tanpa membuat transaksi pengeluaran Keuangan."
+                : "Barang sudah tersedia; tidak membuat transaksi Keuangan."}
         </p>
       </div>
 
@@ -292,31 +307,42 @@ export default function ProcurementForm({
         </div>
       </div>
 
-      <div>
-        <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Vendor Event (opsional)</label>
-        <select
-          id={"proc-vendor-" + (item?.id ?? "new")}
-          name="vendor_id"
-          value={vendorId}
-          onChange={(event) => setVendorId(event.target.value)}
-          className={selectClass}
-        >
-          <option value="">Tidak memilih Vendor (isi Supplier manual)</option>
-          {vendors.map((vendor) => <option key={vendor.id} value={vendor.id} disabled={vendor.status === "archived" && vendor.id !== item?.vendor_id}>{vendor.name}{vendor.status === "archived" ? " (diarsipkan)" : ""}</option>)}
+
+      <div className="space-y-3">
+        <label className="block text-sm font-medium text-slate-700">Sumber pemenuhan</label>
+        <select name="fulfillment_source" value={fulfillmentSource} onChange={(event) => {
+          const next = event.target.value;
+          setFulfillmentSource(next);
+          if (next === "sponsor") { setType("sponsor"); setStatus("requested"); setVendorId(""); }
+          else if (type === "sponsor") { setType("inventory"); setStatus("not_started"); }
+          if (next !== "sponsor") setSponsorContributionId("");
+        }} className={selectClass}>
+          <option value="vendor">Vendor Event</option><option value="sponsor">Kontribusi Sponsor</option><option value="other">Internal / sumber lainnya</option>
         </select>
-        <p className="mt-1 text-xs text-slate-500">Vendor yang tersedia berasal dari menu Vendor Event.</p>
-        {vendors.length === 0 ? <Link href={`/events/${eventId}/vendors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
-        {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
-        {vendorId ? (
-          <p className="mt-1 text-xs text-slate-500">Nama Supplier mengikuti Vendor Event yang dipilih. Harga final tetap dicatat di Pengadaan.</p>
+        {fulfillmentSource === "sponsor" ? (
+          <div>
+            <label htmlFor={"proc-sponsor-contribution-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Kontribusi Sponsor</label>
+            <select id={"proc-sponsor-contribution-" + (item?.id ?? "new")} name="sponsor_contribution_id" value={sponsorContributionId} onChange={(event) => setSponsorContributionId(event.target.value)} required className={selectClass}>
+              <option value="">Pilih kontribusi barang / jasa…</option>
+              {sponsorContributions.map((contribution) => <option key={contribution.id} value={contribution.id}>{contribution.sponsor?.sponsor_name || "Sponsor"} · {contribution.title}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">Kontribusi non-tunai dicatat tanpa membuat pengeluaran Finance.</p>
+            {state.errors?.sponsor_contribution_id ? <p className="mt-1 text-sm text-red-700">{state.errors.sponsor_contribution_id}</p> : null}
+            {sponsorContributions.length === 0 ? <Link href={"/events/" + eventId + "/sponsors"} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Tambahkan kontribusi di Sponsor Event →</Link> : null}
+          </div>
+        ) : fulfillmentSource === "vendor" ? (
+          <div>
+            <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Vendor Event</label>
+            <select id={"proc-vendor-" + (item?.id ?? "new")} name="vendor_id" value={vendorId} onChange={(event) => setVendorId(event.target.value)} className={selectClass}>
+              <option value="">Pilih Vendor Event…</option>
+              {vendors.map((vendor) => <option key={vendor.id} value={vendor.id} disabled={vendor.status === "archived" && vendor.id !== item?.vendor_id}>{vendor.name}{vendor.status === "archived" ? " (diarsipkan)" : ""}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">Vendor yang tersedia berasal dari menu Vendor Event.</p>
+            {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
+            {vendors.length === 0 ? <Link href={"/events/" + eventId + "/vendors"} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
+          </div>
         ) : (
-          <TextField
-            id={"proc-supplier-" + (item?.id ?? "new")}
-            name="supplier"
-            label={supplierLabel}
-            defaultValue={value("supplier")}
-            error={state.errors?.supplier}
-          />
+          <TextField id={"proc-supplier-" + (item?.id ?? "new")} name="supplier" label={supplierLabel} defaultValue={value("supplier")} error={state.errors?.supplier}/>
         )}
       </div>
       <TextField

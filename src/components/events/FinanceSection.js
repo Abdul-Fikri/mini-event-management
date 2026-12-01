@@ -113,6 +113,7 @@ export default function FinanceSection({
     const linkedToProcurement = Boolean(transaction.procurement_item_id);
     const historicalProcurement = !linkedToProcurement && String(transaction.reference ?? "").startsWith("Pengadaan otomatis");
     const fromProcurement = linkedToProcurement || historicalProcurement;
+    const fromSponsor = Boolean(transaction.sponsor_receipt_id);
 
     return (
       <article key={transaction.id} className="management-card p-4">
@@ -121,7 +122,7 @@ export default function FinanceSection({
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="font-medium">{transaction.description}</h4>
               <span className={`rounded-full px-2 py-0.5 text-xs ${transaction.type === "income" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{transaction.type === "income" ? "Pemasukan" : "Pengeluaran"}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${fromProcurement ? "bg-blue-50 text-blue-700" : "bg-zinc-100 text-zinc-600"}`}>{fromProcurement ? "Sumber: Pengadaan" : "Input manual"}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${fromProcurement ? "bg-blue-50 text-blue-700" : "bg-zinc-100 text-zinc-600"}`}>{fromProcurement ? "Sumber: Pengadaan" : fromSponsor ? "Sumber: Sponsor" : "Input manual"}</span>
             </div>
             <p className={`mt-1 font-semibold ${transaction.type === "income" ? "text-emerald-700" : ""}`}>{currency(transaction.amount)}</p>
             <p className="mt-1 text-xs text-zinc-500">{dateFmt(transaction.trx_date)} · {categoryById.get(transaction.category_id)?.name ?? "Tanpa kategori"} · {memberById.get(transaction.recorded_by)?.full_name ?? "Pencatat tidak ditentukan"}</p>

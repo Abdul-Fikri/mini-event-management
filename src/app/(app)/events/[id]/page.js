@@ -59,7 +59,7 @@ export default async function EventOverviewPage({ params }) {
         <h2 className="font-semibold">Mulai kelola event</h2>
         <p className="mt-1 text-sm text-zinc-600">
           Gunakan navigasi di atas untuk mengatur susunan panitia, rundown, tugas,
-          pengadaan, keuangan, dan ekspor data event ini.
+          sponsor, pengadaan, keuangan, dan ekspor data event ini.
         </p>
       </section>
 
