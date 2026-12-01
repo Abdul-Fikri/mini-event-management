@@ -101,7 +101,7 @@ export async function setEventVendorStatus(formData) {
   if (status === "active") {
     const { data: association } = await supabase
       .from("event_vendors")
-      .select("vendor_id")
+      .select("vendor_id,booking_status")
       .eq("id", eventVendorId)
       .eq("event_id", eventId)
       .eq("group_id", group.id)
@@ -117,9 +117,13 @@ export async function setEventVendorStatus(formData) {
       redirect(eventVendorPath(eventId) + "?vendor_event_error=vendor_unavailable");
     }
   }
+  const updatePayload = { status };
+  if (status === "active" && association.booking_status === "cancelled") {
+    updatePayload.booking_status = "planned";
+  }
   const { data, error } = await supabase
     .from("event_vendors")
-    .update({ status })
+    .update(updatePayload)
     .eq("id", eventVendorId)
     .eq("event_id", eventId)
     .eq("group_id", group.id)
