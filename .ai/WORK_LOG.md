@@ -352,3 +352,10 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - Added `docs/CLEAN_CODE_STANDARDS.md`: target 300–500 physical lines/file, assess decomposition near 300, absolute cap 600 lines; no file may exceed 600. Split by responsibility and avoid artificial micro-files/line manipulation.
 - Updated Handbook, README, Implementation Status, Role Owner/Panitia, Project Context, Project Status. All updates remain on `feat/panitia-create-own-group` and PR #39; no separate PR.
 - No migration, production SQL/data change, merge, or deployment. Documentation only for the new Vendor feature.
+
+
+## 1 December 2026 — Clarify source-file size range
+
+- Refined wording of `docs/CLEAN_CODE_STANDARDS.md` to express the requested 300–600 permitted range and 600-line hard maximum.
+- Clarified that files below 300 lines are valid when cohesive; 300 is not a minimum to pad code. Review decomposition around 300–500 lines as responsibilities grow.
+- Applied the same clarification to README, Handbook, Role docs, AI project context, implementation status, and work log.
