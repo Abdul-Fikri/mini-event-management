@@ -332,3 +332,11 @@ All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: allowed
 - Draft migration `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` creates group-owned `vendors`, nullable `procurement_items.vendor_id`, composite group FK, and archive status. Existing `supplier` remains a snapshot for compatibility with Procurement and the Finance trigger.
 - Vendor access policy: Owner CRUD only within owned group; Panitia SELECT only when vendor is already linked to Procurement in an event assigned to them. DB FK rejects cross-group vendor references.
 - This is a draft migration in branch `feat/vendor-master-migration`; not applied to Supabase. No Vendor UI or Server Actions have been implemented. Finance continues to trace through `transactions.procurement_item_id` → Procurement item → Vendor.
+
+
+## Vendor Master — runtime implementation draft (1 December 2026)
+- Added Owner-facing /vendors page with create/edit, active/archive toggling, group-scoped Server Actions, and Zod validation. Navigation includes Master Vendor.
+- Integrated optional Master Vendor selection into Procurement form/list and validated vendor belongs to Owner group and is active. Procurement keeps supplier snapshot; selected vendor name is synchronized into it.
+- Procurement code checks whether procurement_items.vendor_id exists and preserves legacy saves when the Vendor migration has not yet been applied. Vendor pages show a migration-needed notice when the table is absent.
+- RLS draft permits a Panitia assigned to an event in a group to read that group's master vendors for selection; writes remain Owner-only. Cross-group composite FK remains the database boundary.
+- Code and migration are on stacked PR #40, based on PR #39. SQL has not been applied to Supabase; no runtime database test/lint/build has been run yet.
