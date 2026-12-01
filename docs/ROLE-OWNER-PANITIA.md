@@ -34,6 +34,18 @@ Catatan: tabel akses menggambarkan alur aplikasi/UI yang ditemukan. Policy datab
 6. Owner mengisi rundown, tugas, pengadaan, dan keuangan.
 7. Untuk memberikan akses workspace, Owner membuat undangan untuk data anggota dan email yang sesuai.
 
+
+### Panitia membuat grup Owner sendiri (PR fitur aktif)
+
+- Panitia membuka **Pengaturan profil** dari header workspace Panitia.
+- Jika belum memiliki grup Owner, halaman menampilkan form untuk membuat satu grup milik sendiri. Setelah grup dibuat, akun menjadi Owner pada grup baru dan masuk ke dashboard Owner.
+- Keanggotaan Panitia pada grup asal tidak berubah; satu akun dapat menjadi Panitia di grup A dan Owner di grup B.
+- Login tetap mengarahkan akun yang terhubung sebagai Panitia ke workspace Panitia secara default.
+- Untuk akun yang juga memiliki grup Owner, masuk ke workspace Owner harus melalui tombol **Buka dashboard Owner** di Pengaturan profil. Cookie workspace diatur server-side; akses langsung ke `/dashboard` tanpa pilihan Owner akan kembali ke workspace Panitia.
+- Route `/onboarding` untuk akun yang sudah terhubung sebagai Panitia mengarahkan ke Pengaturan profil agar alur pembuatan grup tidak muncul sebagai perpindahan role otomatis.
+- MVP saat ini tetap membatasi satu grup Owner per akun (unique `groups.owner_id`); belum ada multi-organization switcher atau beberapa grup Owner per akun.
+- Tidak ada migration database baru untuk alur ini: memakai tabel `groups` dan Server Action `createGroup` yang sudah ada. Uji login/logout, pembuatan grup, cookie workspace, dan RLS pada Preview/Supabase test sebelum merge.
+
 ## 4. Alur Panitia
 
 1. Owner membuat invitation untuk anggota dan email.
