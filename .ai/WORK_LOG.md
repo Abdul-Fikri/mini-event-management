@@ -359,3 +359,10 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - Refined wording of `docs/CLEAN_CODE_STANDARDS.md` to express the requested 300–600 permitted range and 600-line hard maximum.
 - Clarified that files below 300 lines are valid when cohesive; 300 is not a minimum to pad code. Review decomposition around 300–500 lines as responsibilities grow.
 - Applied the same clarification to README, Handbook, Role docs, AI project context, implementation status, and work log.
+
+
+## 1 December 2026 — PR #39 and Vendor design
+- Added `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md` and aligned it with existing Procurement–Finance implementation.
+- Confirmed existing Finance expense links through unique `transactions.procurement_item_id`; Procurement's `supplier` remains compatible text. Proposed future Vendor reference is nullable on Procurement; no duplicate Finance ledger.
+- Updated PR #39 description. PR #39 remains draft/open/unmerged; latest reviewed head `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+- No Vendor migration or feature code was created. No SQL applied to Supabase. No local lint/build/browser E2E or latest-head Preview verification performed.
