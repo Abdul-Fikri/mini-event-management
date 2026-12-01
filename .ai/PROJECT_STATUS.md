@@ -261,3 +261,11 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Clarified the project rule: maintained source-code files may be 300–600 lines, with a strict hard cap of 600.
 - Small cohesive files below 300 lines are allowed; 300 is not a forced minimum. Review decomposition around 300–500 lines as responsibilities expand.
 - Generated/lock files and docs are not artificially resized. See `docs/CLEAN_CODE_STANDARDS.md`.
+
+
+## 1 December 2026 update — PR #39 / Vendor planning
+- PR #39 remains open, draft, unmerged. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+- PR #39 includes Panitia own-Owner-group workflow and Vendor requirements/flow/data-design documentation. Vendor feature itself is not implemented.
+- No Vendor migration exists yet; there is no Vendor SQL for the Owner to apply from this task.
+- Reviewed existing Procurement–Finance migration/source: vendor integration should reuse Procurement and its existing linked Finance expense, not add a second transaction path.
+- No local lint/build/browser E2E or latest-head Preview verification was performed in this session.
