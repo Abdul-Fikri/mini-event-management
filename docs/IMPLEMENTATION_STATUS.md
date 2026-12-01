@@ -474,3 +474,12 @@ PR #36: https://github.com/Abdul-Fikri/mini-event-management/pull/36 — open/un
 Source implementation ditambahkan pada branch `feat/member-account-management`: form anggota menggabungkan data Panitia dan kredensial akun, Server Action membuat/memperbarui akun Auth melalui Admin API, daftar anggota menampilkan status akun, dan email akun disimpan pada `members.account_email`.
 
 Migration baru: `supabase/migrations/20261128_member_account_management.sql`. Status deployment/verification belum terkonfirmasi. Migration harus diterapkan pada Supabase sebelum versi ini digunakan; lint/build, Preview, dan Owner/Panitia UAT perlu dilakukan sebelum merge/deploy.
+
+
+## 1 December 2026 — Panitia own group workspace (in progress)
+
+- Added profile-settings entry from the Panitia workspace and a dedicated `/panitia/pengaturan` page.
+- Panitia can create one Owner group using the existing group form; group ownership is derived from the authenticated user.
+- Added explicit server-side workspace selection cookie: login defaults linked Panitia accounts to Panitia; Owner workspace entry is through the profile action; logout clears selection.
+- `/onboarding` now routes linked Panitia accounts to profile settings.
+- No new database migration. Verification is pending: lint/build, direct URL behavior, cookie reset across login/logout, group creation, Owner dashboard access, and Supabase RLS on Preview/test environment.
