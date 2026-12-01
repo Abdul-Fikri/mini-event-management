@@ -95,4 +95,4 @@ Keanggotaan grup dan keanggotaan event adalah dua hal berbeda.
 
 Owner direncanakan dapat mengelola direktori Master Vendor reusable pada tingkat grup untuk berbagai jenis vendor/layanan, lalu memilihnya saat vendor digunakan pada event. Informasi booking, PIC internal, dan harga final tetap event-specific. Ini masih requirements/planning, belum fitur aktif. Detail: [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md).
 
-Engineering files mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): target 300–500 baris dan batas absolut 600 baris per file.
+Engineering files mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang 300–600 baris per file source code dengan batas absolut 600; file lebih kecil tetap valid dan pemecahan dievaluasi sekitar 300–500 baris.
