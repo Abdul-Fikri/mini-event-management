@@ -102,6 +102,8 @@ export default function EventSponsorManager({ eventId, sponsors, contributions, 
                     <label className="block text-xs font-medium">Nama kontribusi *<input name="title" required maxLength={160} className={inputClass} placeholder="Contoh: Sponsorship tunai / 500 botol minuman"/></label>
                     <div className="grid grid-cols-2 gap-2"><label className="text-xs font-medium">Jumlah<input name="quantity" type="number" min="0.01" step="0.01" className={inputClass}/></label><label className="text-xs font-medium">Satuan<input name="unit" maxLength={40} className={inputClass} placeholder="pcs, paket"/></label></div>
                     <label className="block text-xs font-medium">Nilai estimasi / kesepakatan (Rp) *<input name="estimated_value" type="number" min="0" step="1" required defaultValue="0" className={inputClass}/></label>
+                    <label className="block text-xs font-medium">Status kontribusi<select name="status" defaultValue="committed" className={inputClass}><option value="planned">Direncanakan</option><option value="committed">Disepakati</option><option value="partially_received">Diterima sebagian</option><option value="received">Diterima</option><option value="cancelled">Dibatalkan</option></select></label>
+                    <label className="block text-xs font-medium">Catatan<textarea name="notes" maxLength={1000} rows={2} className={inputClass}/></label>
                     <button className="rounded-lg border border-[#D8E3ED] px-3 py-2 text-xs font-semibold">Tambah kontribusi</button>
                   </form>
                 </section>
