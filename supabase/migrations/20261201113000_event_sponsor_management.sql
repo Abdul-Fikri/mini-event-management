@@ -189,4 +189,50 @@ comment on column public.procurement_items.fulfillment_source is
 comment on column public.procurement_items.sponsor_contribution_id is
   'Optional event-scoped non-cash sponsor contribution. Sponsor fulfillment uses procurement_type=sponsor and never syncs a cash expense.';
 
+
+-- Existing purchase-sync triggers must treat sponsor in-kind fulfillment as non-cash.
+create or replace function public.prepare_procurement_purchase_date()
+returns trigger language plpgsql set search_path = '' as $
+begin
+  if new.procurement_type <> 'purchase' then
+    new.purchased_date := null;
+    return new;
+  end if;
+  if new.status in ('purchased', 'ready') and new.purchased_date is null then
+    if tg_op = 'INSERT' then
+      new.purchased_date := (now() at time zone 'Asia/Jakarta')::date;
+    elsif old.status not in ('purchased', 'ready') then
+      new.purchased_date := (now() at time zone 'Asia/Jakarta')::date;
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.sync_procurement_expense()
+returns trigger language plpgsql set search_path = '' as $
+declare linked_transaction_id uuid;
+begin
+  if new.fulfillment_source = 'sponsor' or new.procurement_type = 'sponsor' then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.status in ('purchased', 'ready') then
+      perform public.upsert_procurement_expense_for_item(new.id, new.event_id, new.group_id);
+    end if;
+    return new;
+  end if;
+  select t.id into linked_transaction_id
+  from public.transactions t
+  where t.procurement_item_id = new.id and t.event_id = new.event_id and t.group_id = new.group_id
+  limit 1;
+  if linked_transaction_id is not null then
+    perform public.upsert_procurement_expense_for_item(new.id, new.event_id, new.group_id);
+  elsif new.status in ('purchased', 'ready') and old.status not in ('purchased', 'ready') then
+    perform public.upsert_procurement_expense_for_item(new.id, new.event_id, new.group_id);
+  end if;
+  return new;
+end;
+$;
+
 commit;
