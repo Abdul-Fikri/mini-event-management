@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: "/rundown", label: "Rundown" },
   { href: "/tugas", label: "Tugas" },
   { href: "/vendors", label: "Vendor Event" },
+  { href: "/sponsors", label: "Sponsor" },
   { href: "/pengadaan", label: "Pengadaan" },
   { href: "/keuangan", label: "Keuangan" },
   { href: "/ekspor", label: "Ekspor" },
