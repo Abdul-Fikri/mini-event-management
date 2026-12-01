@@ -2,7 +2,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
-import { cookies } from "next/headers";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 import { fieldErrors, readForm } from "@/lib/validators/helpers";
 function failure(message, values = {}, errors = {}) { return { ok: false, message, errors, values }; }
