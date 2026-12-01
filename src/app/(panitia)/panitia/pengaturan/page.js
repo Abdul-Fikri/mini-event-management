@@ -26,9 +26,11 @@ export default async function PanitiaSettingsPage() {
             <p className="mt-2 text-sm text-zinc-600">
               Anda sudah memiliki grup Owner: <strong>{ownerGroup.name}</strong>. Keanggotaan Panitia Anda di grup lain tetap terpisah.
             </p>
-            <Link href="/dashboard" className="mt-4 inline-flex rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-800">
-              Buka dashboard Owner
-            </Link>
+            <form action={openOwnerWorkspace} className="mt-4">
+              <button type="submit" className="inline-flex rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-800">
+                Buka dashboard Owner
+              </button>
+            </form>
           </>
         ) : (
           <>
