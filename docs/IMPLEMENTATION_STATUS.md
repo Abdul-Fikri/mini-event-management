@@ -504,3 +504,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Review splitting around 300–500 lines when responsibilities grow or become mixed. Split by cohesive responsibility.
 - Documentation and generated/lock files are not forced to meet a source-code minimum; never manipulate line counts by compressing statements.
 - Reference: `docs/CLEAN_CODE_STANDARDS.md`.
+
+
+## Vendor Management — planning only (1 December 2026)
+- Requirements: `docs/VENDOR_MASTER_REQUIREMENTS.md`.
+- Flow/logical design: `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md`.
+- Not implemented: Master Vendor table/schema, `vendor_id` on Procurement, RLS/policies, CRUD UI, Server Actions, vendor selection, and tests.
+- No Vendor migration file exists yet; no Vendor SQL should be applied.
+- Design reuses existing Procurement → Finance integration. A future Finance expense remains linked through `transactions.procurement_item_id`; do not create a separate payment ledger or duplicate expense.
+- PR #39 is open/draft/unmerged; latest reviewed head `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`. Preview/build status for this exact head is not verified here.
