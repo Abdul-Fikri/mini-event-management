@@ -12,11 +12,13 @@ export default async function AllProcurementPage({ params, searchParams }) {
     { data: assignments, error: assignmentError },
     { data: categories, error: categoryError },
     { data: linkedTransactions, error: transactionError },
+    { data: vendors },
   ] = await Promise.all([
     supabase.from("procurement_items").select("*").eq("event_id", id).eq("group_id", group.id).order("created_at"),
     supabase.from("event_members").select("member_id").eq("event_id", id).eq("group_id", group.id),
     supabase.from("budget_categories").select("id,name").eq("event_id", id).eq("group_id", group.id).order("name"),
     supabase.from("transactions").select("procurement_item_id").eq("event_id", id).eq("group_id", group.id).not("procurement_item_id", "is", null),
+    supabase.from("vendors").select("id,name").eq("group_id", group.id).eq("status", "active").order("name"),
   ]);
   if (itemError || assignmentError || categoryError || transactionError) throw new Error("Gagal memuat seluruh data pengadaan event.");
 
@@ -27,5 +29,5 @@ export default async function AllProcurementPage({ params, searchParams }) {
   if (memberError) throw new Error("Gagal memuat daftar PIC pengadaan.");
 
   const linkedProcurementIds = (linkedTransactions ?? []).map((transaction) => transaction.procurement_item_id).filter(Boolean);
-  return <ProcurementSection eventId={id} items={items ?? []} members={members ?? []} categories={categories ?? []} linkedProcurementIds={linkedProcurementIds} procurementError={query?.procurement_error ?? ""} standalone />;
+  return <ProcurementSection eventId={id} items={items ?? []} members={members ?? []} categories={categories ?? []} vendors={vendors ?? []} linkedProcurementIds={linkedProcurementIds} procurementError={query?.procurement_error ?? ""} standalone />;
 }
