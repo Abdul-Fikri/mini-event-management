@@ -106,6 +106,7 @@ export default function ProcurementForm({
             const next = event.target.value;
             setType(next);
             if (next === "sponsor") { setFulfillmentSource("sponsor"); setVendorId(""); }
+            else if (fulfillmentSource === "sponsor") { setFulfillmentSource("other"); setSponsorContributionId(""); }
             if (next !== "purchase" && ["ordered", "purchased"].includes(status)) {
               setStatus("requested");
             }
