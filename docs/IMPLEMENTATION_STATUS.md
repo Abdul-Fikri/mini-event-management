@@ -513,3 +513,14 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - No Vendor migration file exists yet; no Vendor SQL should be applied.
 - Design reuses existing Procurement → Finance integration. A future Finance expense remains linked through `transactions.procurement_item_id`; do not create a separate payment ledger or duplicate expense.
 - PR #39 is open/draft/unmerged; latest reviewed head `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`. Preview/build status for this exact head is not verified here.
+
+
+## Vendor Master status — 1 December 2026
+
+**Status: schema migration draft only; not applied and not runtime implemented.**
+
+- Migration draft: `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on branch `feat/vendor-master-migration`.
+- It adds group-scoped Master Vendor data, a nullable composite group-scoped `procurement_items.vendor_id`, archive status, Owner CRUD RLS, event-assigned Panitia read policy, and a trigger to keep legacy `supplier` text synchronized when selecting an active vendor.
+- Existing Finance integration is intentionally unchanged; the trace remains Finance transaction → Procurement item → Vendor.
+- Not yet done: Owner Vendor CRUD/search/archive UI, Server Actions/validation, Procurement vendor selector, integration tests, cross-group/RLS testing, and target Supabase migration application.
+- Do not run the migration until the target database's migration history and actual schema are reconciled and the SQL is reviewed.
