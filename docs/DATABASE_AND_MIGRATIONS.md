@@ -268,3 +268,10 @@ The draft is additive and:
 - Does not add `transactions.vendor_id`, an event-vendor join table, or a vendor payment ledger. Finance trace remains through `transactions.procurement_item_id`.
 
 **Not applied to Supabase.** Before applying, reconcile the target's remote migration history and actual columns/constraints/policies. Review the SQL, then apply only after explicit Owner approval. Repository file presence is not proof of remote application.
+
+
+## Vendor Master application integration (1 December 2026)
+
+The application branch now contains Owner CRUD/archive actions and an optional Vendor selector in Procurement. The selector validates the active Vendor against the Owner's group and keeps procurement_items.supplier as the compatible snapshot consumed by existing Finance integration.
+
+The migration remains a draft and has **not** been applied. Before migration, the Procurement action checks whether the vendor_id column exists and omits that field for legacy saves. This is a compatibility guard, not proof that the target schema is correct. Apply only after reviewing remote migration history/schema and the SQL with the Owner.
