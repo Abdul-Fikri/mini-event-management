@@ -60,12 +60,6 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   if(!category)return {...empty,message:"Kategori anggaran tidak valid untuk event ini.",errors:{category_id:"Pilih kategori dari event ini."},values};
  }
  let selectedVendor=null;
- if(parsed.data.vendor_id){
-  const {data:vendor,error:vendorError}=await supabase.from("vendors").select("id,name,status").eq("id",parsed.data.vendor_id).eq("group_id",group.id).maybeSingle();
-  if(vendorError||!vendor)return {...empty,message:"Vendor tidak ditemukan pada grup ini.",errors:{vendor_id:"Pilih Vendor dari Master Vendor grup."},values};
-  if(vendor.status!=="active"&&parsed.data.vendor_id!==existingVendorId)return {...empty,message:"Vendor arsip tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Pilih Vendor yang aktif."},values};
-  selectedVendor=vendor;
- }
 
  let existingItem=null;
  let existingVendorId=null;
@@ -92,6 +86,13 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   if(existingItem?.procurement_type==="purchase"&&purchasedStatuses.has(existingItem.status)&&parsed.data.procurement_type!=="purchase"){
    return {...empty,message:"Pembelian yang sudah berstatus Sudah dibeli/Siap digunakan tidak dapat diubah menjadi Peminjaman atau Inventaris. Buat item baru jika barang lain yang dimaksud.",values};
   }
+ }
+
+ if(parsed.data.vendor_id){
+  const {data:vendor,error:vendorError}=await supabase.from("vendors").select("id,name,status").eq("id",parsed.data.vendor_id).eq("group_id",group.id).maybeSingle();
+  if(vendorError||!vendor)return {...empty,message:"Vendor tidak ditemukan pada grup ini.",errors:{vendor_id:"Pilih Vendor dari Master Vendor grup."},values};
+  if(vendor.status!=="active"&&parsed.data.vendor_id!==existingVendorId)return {...empty,message:"Vendor arsip tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Pilih Vendor yang aktif."},values};
+  selectedVendor=vendor;
  }
 
  const expenseError=validateTypeAndExpense(parsed.data,hasLinkedExpense,values);
