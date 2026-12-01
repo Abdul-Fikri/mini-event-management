@@ -71,8 +71,12 @@ export default function EventVendorManager({
           </form>
         ) : (
           <div className="rounded-xl border border-dashed border-[#D8E3ED] bg-[#F8FAFC] p-4">
-            <p className="text-sm font-medium text-slate-800">Tidak ada Vendor aktif yang bisa ditambahkan.</p>
-            <p className="mt-1 text-sm text-slate-600">Tambahkan Vendor di direktori grup terlebih dahulu, lalu kembali ke event ini.</p>
+            <p className="text-sm font-medium text-slate-800">
+              {eventVendors.length ? "Semua Vendor aktif dari Master Vendor sudah terhubung ke event ini." : "Belum ada Vendor aktif yang tersedia."}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              {eventVendors.length ? "Jika membutuhkan vendor lain, tambahkan informasi vendor baru di direktori grup." : "Tambahkan informasi Vendor di direktori grup terlebih dahulu, lalu kembali ke event ini."}
+            </p>
             <Link href="/vendors" className="mt-3 inline-flex text-sm font-semibold text-[#407BB0] hover:underline">Buka Master Vendor →</Link>
           </div>
         )}
