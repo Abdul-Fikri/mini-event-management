@@ -524,3 +524,14 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Existing Finance integration is intentionally unchanged; the trace remains Finance transaction → Procurement item → Vendor.
 - Not yet done: Owner Vendor CRUD/search/archive UI, Server Actions/validation, Procurement vendor selector, integration tests, cross-group/RLS testing, and target Supabase migration application.
 - Do not run the migration until the target database's migration history and actual schema are reconciled and the SQL is reviewed.
+
+
+## Vendor Master — implementation draft (1 December 2026)
+
+**Status: UI and application integration added on PR #40; database migration is still a draft and has not been applied.**
+
+- Owner /vendors page supports create/edit and archive/reactivate. Server Actions use requireGroup, group filters, and Zod validation.
+- Master Vendor is available in primary navigation and as an optional selector in Procurement. The selected Vendor's name is synchronized to the existing supplier snapshot; Finance linkage remains unchanged.
+- Procurement action checks the presence of vendor_id so legacy Procurement saves remain possible before the migration is applied.
+- Migration/RLS draft: supabase/migrations/20261201_vendor_master_and_procurement_reference.sql.
+- Pending: lint/build, test database migration application, automated RLS/cross-group tests, verify preview after migration, and review/merge PR #40 after PR #39 dependency is resolved.
