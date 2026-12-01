@@ -1,6 +1,6 @@
 # Project Context — Mini Event Management System
 
-Last reviewed: 26 November 2026
+Last reviewed: 1 December 2026
 
 Repository: https://github.com/Abdul-Fikri/mini-event-management
 Production URL reported by owner: https://mini-event-management-gules.vercel.app
