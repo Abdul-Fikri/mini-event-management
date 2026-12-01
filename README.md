@@ -95,4 +95,4 @@ Vercel digunakan untuk deployment. Pemilik project mengelola deployment dan envi
 
 ## Code size standard
 
-Maintained files should target 300–500 lines and must never exceed 600 lines. Review decomposition as a file approaches 300 lines. See [Clean Code Standards](docs/CLEAN_CODE_STANDARDS.md).
+Source-code files must stay within 300–600 lines; 600 is a strict maximum, not a target. Prefer focused smaller files and review decomposition around 300–500 lines. See [Clean Code Standards](docs/CLEAN_CODE_STANDARDS.md).
