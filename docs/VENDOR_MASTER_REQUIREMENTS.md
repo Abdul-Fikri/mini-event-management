@@ -1,0 +1,75 @@
+# Master Vendor — Product Requirements
+
+Status: **konsep/requirements; belum diimplementasikan**. Dokumen ini menetapkan arah fitur agar dapat direncanakan dan direview sebelum perubahan schema atau UI.
+
+## Tujuan
+
+Master Vendor adalah direktori vendor/supplier reusable milik organisasi Owner. Vendor dapat menyediakan layanan atau barang untuk jenis kebutuhan event apa pun, tidak dibatasi hanya pada kategori vendor tertentu atau pada satu event.
+
+Contoh jenis vendor (contoh saja, bukan daftar kategori yang dibatasi):
+- Catering, konsumsi, snack, dan minuman.
+- Dekorasi, florist, backdrop, panggung, sound system, lighting, dan multimedia.
+- Venue/tempat, tenda, meja-kursi, perlengkapan, dan penyewaan.
+- Dokumentasi foto/video, livestream, desain, percetakan, dan merchandise.
+- Transportasi, akomodasi, keamanan, kebersihan, talent/MC, hiburan, dan jasa lainnya.
+
+## Model konsep
+
+Pisahkan **Master Vendor organisasi** dari **penggunaan vendor pada event**.
+
+### Master Vendor
+
+Data reusable yang dikelola Owner pada tingkat grup/organisasi, misalnya:
+- Nama vendor/bisnis atau nama kontak.
+- Jenis/kategori layanan (fleksibel; dapat berupa kategori pilihan dan/atau tag).
+- Kontak: nama PIC, nomor telepon/WhatsApp, email, alamat, dan tautan website/portofolio bila tersedia.
+- Deskripsi layanan/barang, area layanan, dan catatan.
+- Informasi harga atau rentang harga indikatif (opsional, bukan harga final event).
+- Status aktif/arsip agar vendor lama tetap tersimpan tanpa tampil sebagai pilihan default.
+
+Jangan mewajibkan seluruh field kontak/harga untuk semua vendor. Kebutuhan vendor berbeda-beda; field opsional dan kategori fleksibel lebih sesuai daripada form yang kaku.
+
+### Vendor pada event
+
+Ketika vendor digunakan pada event, buat relasi/record event-specific yang merujuk Master Vendor (atau mekanisme vendor ad-hoc yang diputuskan kemudian). Data event-specific dapat mencakup:
+- Layanan/barang yang dipesan untuk event tersebut.
+- PIC internal.
+- Status komunikasi/booking.
+- Harga penawaran dan harga final yang disepakati.
+- Tanggal, jumlah/kuantitas, kebutuhan khusus, serta catatan event.
+
+Harga Master Vendor adalah referensi; harga penawaran/final per event harus disimpan pada penggunaan vendor event dan tidak menimpa data master secara otomatis.
+
+## Hubungan dengan Pengadaan dan Keuangan
+
+- Master Vendor menjadi sumber vendor reusable yang dapat dipilih pada Pengadaan.
+- Item Pengadaan tetap menjadi kebutuhan/pesanan event, bukan record Master Vendor.
+- Vendor dapat dipilih untuk beberapa event milik grup yang sama.
+- Jangan otomatis membuat transaksi Keuangan hanya karena vendor ditambahkan atau booking dibuat. Pengeluaran mengikuti alur Pengadaan → Keuangan yang sudah berlaku dan hanya saat kondisi pembelian memenuhi aturan existing.
+- Vendor ad-hoc yang belum ada di master dapat dipertimbangkan, tetapi jika didukung harus ada pilihan eksplisit untuk menyimpan ke Master Vendor. Jangan membuat duplikat vendor secara diam-diam.
+
+## Batas akses
+
+- Owner mengelola Master Vendor untuk grup miliknya.
+- Panitia hanya dapat melihat informasi vendor yang memang tersedia untuk event yang ditugaskan, sesuai permission dan scope event yang dirancang nanti.
+- Semua query/mutasi harus divalidasi di server dengan group/event scope dan RLS; menyembunyikan tombol di UI saja tidak cukup.
+
+## UX yang disarankan
+
+- Modul **Vendor** atau **Master Vendor** di area pengelolaan organisasi/Owner, terpisah dari detail vendor yang dipakai pada event.
+- Daftar vendor dengan pencarian nama, filter kategori/status, dan aksi tambah/edit/arsip.
+- Di halaman Pengadaan/event, pilih vendor dari Master Vendor dan tampilkan ringkasan kontak/layanan yang relevan.
+- Berikan label yang jelas untuk vendor master vs vendor yang sudah dipakai pada event.
+- Hindari membuat Owner memasukkan ulang kontak vendor untuk setiap event.
+
+## Keputusan yang belum ditetapkan
+
+Sebelum implementasi, tentukan:
+1. Apakah vendor hanya dapat dimiliki grup atau juga dapat disimpan secara personal oleh akun.
+2. Apakah kategori memakai tabel master, tag bebas, atau kombinasi.
+3. Apakah event dapat memakai vendor ad-hoc tanpa menambah ke Master Vendor.
+4. Field wajib minimum dan aturan deduplikasi.
+5. Apakah Panitia hanya melihat vendor atau juga dapat mengubah status/komunikasi.
+6. Apakah booking vendor akan menjadi modul event terpisah atau cukup relasi dengan Pengadaan pada fase pertama.
+
+Tidak ada perubahan database atau implementasi fitur Vendor dalam PR ini; ini adalah dokumentasi arah produk untuk fase berikutnya.
