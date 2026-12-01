@@ -483,3 +483,15 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Added explicit server-side workspace selection cookie: login defaults linked Panitia accounts to Panitia; Owner workspace entry is through the profile action; logout clears selection.
 - `/onboarding` now routes linked Panitia accounts to profile settings.
 - No new database migration. Verification is pending: lint/build, direct URL behavior, cookie reset across login/logout, group creation, Owner dashboard access, and Supabase RLS on Preview/test environment.
+
+
+## Product planning — Master Vendor (1 December 2026)
+
+- Owner proposed a reusable **Master Vendor** directory for vendor/supplier types of any kind used across events.
+- Requirements are documented in `docs/VENDOR_MASTER_REQUIREMENTS.md`: group-level reusable vendor records, flexible category/tags, optional contact/service/indicative price fields, event-specific booking/price/PIC details, and future connection to Procurement without bypassing the existing Finance sync rules.
+- This is product planning only; Vendor UI, schema, migrations, RLS, and event assignment have not been implemented.
+
+## Engineering standard — file size (1 December 2026)
+
+- Added `docs/CLEAN_CODE_STANDARDS.md` as the project standard.
+- Target 300–500 lines/file; evaluate splitting at around 300 lines; hard maximum **600 lines per maintained file**. Do not exceed 600. Split by cohesive responsibility and avoid artificial one-function files.
