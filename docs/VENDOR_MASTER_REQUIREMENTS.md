@@ -1,10 +1,10 @@
 # Master Vendor — Product Requirements
 
-Status: **konsep/requirements; belum diimplementasikan**. Dokumen ini menetapkan arah fitur agar dapat direncanakan dan direview sebelum perubahan schema atau UI.
+Status: **konsep/requirements; belum diimplementasikan**. Dokumen ini menetapkan arah fitur agar dapat direncanakan dan direview sebelum perubahan schema atau UI. Seluruh keputusan desain di bawah merupakan rancangan awal; belum ada tabel, migration, UI, Server Action, atau policy RLS Vendor yang disetujui/diterapkan.
 
 ## Tujuan
 
-Master Vendor adalah direktori vendor/supplier reusable milik organisasi Owner. Vendor dapat menyediakan layanan atau barang untuk jenis kebutuhan event apa pun, tidak dibatasi hanya pada kategori vendor tertentu atau pada satu event.
+Master Vendor adalah direktori vendor/supplier reusable milik grup Owner. Vendor dapat menyediakan barang, jasa, tempat, tenaga profesional, atau kebutuhan pendukung lain untuk event apa pun. Kategori tidak boleh dibatasi pada daftar vendor yang hard-coded; Owner perlu dapat menambah kategori/tag sesuai kebutuhan.
 
 Contoh jenis vendor (contoh saja, bukan daftar kategori yang dibatasi):
 - Catering, konsumsi, snack, dan minuman.
@@ -13,7 +13,7 @@ Contoh jenis vendor (contoh saja, bukan daftar kategori yang dibatasi):
 - Dokumentasi foto/video, livestream, desain, percetakan, dan merchandise.
 - Transportasi, akomodasi, keamanan, kebersihan, talent/MC, hiburan, dan jasa lainnya.
 
-## Model konsep
+## Cakupan pengelolaan lintas event\n\n- Satu record Master Vendor dimiliki oleh satu grup dan dapat dipakai kembali oleh beberapa event di grup tersebut.\n- Vendor tidak otomatis dibagikan lintas grup/organisasi. Jika kelak dibutuhkan direktori vendor global, itu keputusan produk dan keamanan terpisah.\n- Master Vendor tidak berarti vendor sudah dipesan. Menambahkan vendor ke direktori tidak membuat booking, item pengadaan, komitmen anggaran, atau transaksi keuangan.\n- Pengarsipan vendor tidak boleh menghapus referensi historis dari event yang pernah menggunakannya. Vendor arsip tidak muncul sebagai pilihan baru secara default, tetapi riwayat event tetap dapat dibaca.\n\n## Model konsep
 
 Pisahkan **Master Vendor organisasi** dari **penggunaan vendor pada event**.
 
@@ -62,7 +62,7 @@ Harga Master Vendor adalah referensi; harga penawaran/final per event harus disi
 - Berikan label yang jelas untuk vendor master vs vendor yang sudah dipakai pada event.
 - Hindari membuat Owner memasukkan ulang kontak vendor untuk setiap event.
 
-## Keputusan yang belum ditetapkan
+## Acceptance criteria untuk fase implementasi\n\n1. Owner dapat menambah, melihat, mengubah, mencari, memfilter, dan mengarsipkan vendor pada grup miliknya.\n2. Vendor yang sama dapat dipilih pada lebih dari satu event dalam grup yang sama tanpa memasukkan ulang data master.\n3. Detail penggunaan vendor dan harga final pada event tidak menimpa informasi master.\n4. Vendor dari grup lain tidak dapat dibaca, dipilih, atau direferensikan dengan memanipulasi ID.\n5. Mengarsipkan vendor tidak menghapus data historis atau memutus data event yang sudah tersimpan.\n6. Memilih vendor tidak otomatis membuat pengeluaran. Integrasi tetap mengikuti aturan Pengadaan → Keuangan yang sudah berlaku.\n7. Validasi server dan RLS menegakkan seluruh batas group/event; UI bukan lapisan otorisasi tunggal.\n\n## Keputusan yang belum ditetapkan
 
 Sebelum implementasi, tentukan:
 1. Apakah vendor hanya dapat dimiliki grup atau juga dapat disimpan secara personal oleh akun.
