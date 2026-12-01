@@ -325,3 +325,10 @@ All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: allowed
 - Use the group-scoped Master Vendor directory; attach a nullable stable vendor reference to existing Procurement items when implementation begins. Keep the existing `supplier` text field for compatibility.
 - Do not create a separate vendor payment ledger or duplicate Finance transaction. Trace Finance expense through the existing unique `transactions.procurement_item_id` link.
 - PR #39 is open/draft and must not be treated as merged or deployed. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+
+
+## Vendor Master — migration draft (1 December 2026)
+- Schema/RLS audit confirms `groups.owner_id` is the Owner boundary; `procurement_items` already has group/event composite integrity and `supplier` is free text (max 120 chars).
+- Draft migration `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` creates group-owned `vendors`, nullable `procurement_items.vendor_id`, composite group FK, and archive status. Existing `supplier` remains a snapshot for compatibility with Procurement and the Finance trigger.
+- Vendor access policy: Owner CRUD only within owned group; Panitia SELECT only when vendor is already linked to Procurement in an event assigned to them. DB FK rejects cross-group vendor references.
+- This is a draft migration in branch `feat/vendor-master-migration`; not applied to Supabase. No Vendor UI or Server Actions have been implemented. Finance continues to trace through `transactions.procurement_item_id` → Procurement item → Vendor.
