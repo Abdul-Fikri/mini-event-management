@@ -166,13 +166,13 @@ create index procurement_items_sponsor_contribution_idx
 
 create or replace function public.validate_procurement_sponsor_contribution()
 returns trigger language plpgsql set search_path = public as $
-declare contribution_type text; contribution_status text;
+declare v_contribution_type text; v_contribution_status text;
 begin
   if new.fulfillment_source = 'sponsor' then
-    select contribution_type, status into contribution_type, contribution_status
-    from public.sponsor_contributions
-    where id = new.sponsor_contribution_id and event_id = new.event_id and group_id = new.group_id;
-    if contribution_type is null or contribution_type = 'cash' or contribution_status = 'cancelled' then
+    select sc.contribution_type, sc.status into v_contribution_type, v_contribution_status
+    from public.sponsor_contributions sc
+    where sc.id = new.sponsor_contribution_id and sc.event_id = new.event_id and sc.group_id = new.group_id;
+    if v_contribution_type is null or v_contribution_type = 'cash' or v_contribution_status = 'cancelled' then
       raise exception 'Procurement must reference an active non-cash sponsor contribution.';
     end if;
   end if;
