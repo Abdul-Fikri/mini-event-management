@@ -495,3 +495,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 
 - Added `docs/CLEAN_CODE_STANDARDS.md` as the project standard.
 - Target 300–500 lines/file; evaluate splitting at around 300 lines; hard maximum **600 lines per maintained file**. Do not exceed 600. Split by cohesive responsibility and avoid artificial one-function files.
+
+
+## Engineering standard — file size (1 December 2026)
+
+- The permitted range for maintained source-code files is 300–600 physical lines; 600 is a strict hard maximum.
+- Smaller focused files below 300 lines remain valid. Do not add code just to reach a minimum line count.
+- Review splitting around 300–500 lines when responsibilities grow or become mixed. Split by cohesive responsibility.
+- Documentation and generated/lock files are not forced to meet a source-code minimum; never manipulate line counts by compressing statements.
+- Reference: `docs/CLEAN_CODE_STANDARDS.md`.
