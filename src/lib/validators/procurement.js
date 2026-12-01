@@ -15,6 +15,7 @@ export const procurementSchema=z.object({
  est_unit_price:optionalMoney,
  actual_unit_price:optionalMoney,
  category_id:uuidOrEmpty,
+ vendor_id:uuidOrEmpty,
  purchased_date:optionalDate("Tanggal pembelian"),
  expected_return_date:optionalDate("Tanggal rencana pengembalian"),
  pic_member_id:z.union([z.string().uuid("PIC tidak valid."),z.literal("")]).transform(v=>v||null),
