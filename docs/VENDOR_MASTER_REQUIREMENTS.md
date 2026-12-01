@@ -94,3 +94,7 @@ Tidak ada perubahan database atau implementasi fitur Vendor dalam PR ini; ini ad
 
 ## Implementation status update (1 December 2026)
 A draft schema migration has been added at `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on branch `feat/vendor-master-migration`. It introduces the group-scoped master and nullable Procurement reference with RLS. It is not applied to Supabase and does not implement the Vendor UI or Server Actions. Review `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md` for the schema audit and current draft details.
+
+
+## Status update — 1 December 2026
+Owner CRUD/archive UI and the Procurement vendor selector are now present on the stacked PR #40. The implementation keeps the legacy supplier snapshot and existing Finance linkage. The Vendor SQL migration remains a draft and is not applied to Supabase; lint/build, database integration, and RLS tests remain pending.
