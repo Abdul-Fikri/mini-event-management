@@ -61,7 +61,7 @@ Upload dan penghapusan logo dijalankan melalui Server Actions setelah server mem
 4. [Master Vendor Requirements](docs/VENDOR_MASTER_REQUIREMENTS.md) — konsep vendor reusable lintas event (belum diimplementasikan).
 5. [Clean Code Standards](docs/CLEAN_CODE_STANDARDS.md) — standar pemecahan file dan batas maksimal 600 baris.
 6. [Pemetaan Rubrik UAS](docs/IMPLEMENTASI-RUBRIK-UAS.md) — bukti implementasi terhadap empat kriteria penilaian.
-5. [Resources](docs/RESOURCES.md) — tautan project dan referensi resmi.
+7. [Resources](docs/RESOURCES.md) — tautan project dan referensi resmi.
 
 ## Repository structure
 
