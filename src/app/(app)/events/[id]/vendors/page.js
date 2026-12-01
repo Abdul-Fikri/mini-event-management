@@ -47,7 +47,10 @@ export default async function EventVendorsPage({ params, searchParams }) {
       {!missingMigration && !dataError ? (
         <EventVendorManager
           eventId={id}
-          eventVendors={eventVendorRows ?? []}
+          eventVendors={(eventVendorRows ?? []).map((row) => ({
+            ...row,
+            status: row.status === "active" && row.vendor?.status === "active" ? "active" : "archived",
+          }))}
           availableVendors={availableVendors}
           procurementItems={procurementItems ?? []}
           financeTransactions={financeTransactions ?? []}
