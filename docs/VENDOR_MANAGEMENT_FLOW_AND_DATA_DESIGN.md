@@ -173,3 +173,18 @@ The existing migration is present in repository history; repository presence doe
 - No new event-vendor association table is recommended for MVP: the existing Procurement item already represents the event's purchased requirement. Add a separate event association only if a real booking/communication workflow requires fields not represented by Procurement.
 
 This refines the earlier generic model: reuse the current Procurement and Finance structures rather than introducing a second procurement or vendor-payment layer.
+
+
+## 10. Migration draft and implementation status (1 December 2026)
+
+A draft migration now exists at `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on branch `feat/vendor-master-migration`.
+
+The schema audit confirmed the existing Owner RLS pattern (`groups.owner_id = auth.uid()`), Panitia read-only event helper (`public.is_event_member(event_id)`), and the existing `procurement_items.supplier` text snapshot used by the Finance expense trigger. The draft therefore:
+
+- Creates `public.vendors` as group-owned reusable master data.
+- Adds nullable `procurement_items.vendor_id` with a composite `(vendor_id, group_id)` FK.
+- Keeps `supplier` as a compatibility snapshot and syncs it when an active vendor is selected.
+- Restricts Owner CRUD to their group; Panitia can read only a vendor already linked to Procurement in their assigned event.
+- Preserves the existing Finance linkage and does not create a separate vendor-payment ledger.
+
+The migration is **not applied** to Supabase. The Vendor feature is not runtime-complete: UI, Server Actions, validators, Procurement selection, and automated tests remain. Before migration application, reconcile remote migration history/schema and review the SQL with the Owner.
