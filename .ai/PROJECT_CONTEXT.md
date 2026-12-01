@@ -309,3 +309,12 @@ The Owner's Add/Edit Member modal manages both the member directory record and a
 ## Active feature — Panitia can create own Owner group (1 Dec 2026)
 
 Product decision: a Panitia can create their own group/event organization from **Pengaturan profil** without changing their membership role in the original group. They remain Panitia in group A and become Owner in their own group B. Login defaults linked Panitia accounts to the Panitia workspace. If the same account owns a group, explicit profile action switches to Owner workspace; direct `/dashboard` without the Owner selection redirects back to Panitia. `/onboarding` redirects linked Panitia accounts to profile settings. MVP supports one Owner group per account; no new DB migration planned. Branch: `feat/panitia-create-own-group`. Validate server actions, workspace cookie, login/logout, RLS, and direct-route behavior before merge.
+
+
+## Product direction — Master Vendor (1 Dec 2026)
+
+Owner wants an event vendor-management/master-vendor capability for vendor types of any kind. Treat Master Vendor as a reusable organization/group-level directory, not as vendor records tied to one event. Master details (contact, category/tag, service, optional indicative price/notes) should be reusable across events; event-specific booking, PIC, offer/final price, quantity, dates, and requirements belong to the event-vendor association. Vendor selection should integrate with Procurement and must not bypass the existing procurement-to-finance rules. Flexible categories; avoid a hard-coded limited vendor taxonomy. Requirements: `docs/VENDOR_MASTER_REQUIREMENTS.md`. This is planned only, not implemented; no schema/migration is approved yet.
+
+## Mandatory clean code file-size standard (1 Dec 2026)
+
+All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: target 300–500 physical lines, review splitting as a file approaches 300, and absolute maximum 600 lines/file. Never exceed 600. Split by cohesive responsibility; avoid artificial micro-files or line-count manipulation. Check touched files in PR review and update docs when architecture changes.
