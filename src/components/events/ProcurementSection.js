@@ -13,7 +13,7 @@ import ProcurementFinanceSyncButton from "@/components/events/ProcurementFinance
 const PAGE_SIZE = 5;
 const currency = (value) => value == null ? "—" : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 const statusLabel = { not_started: "Belum dimulai", requested: "Diminta", ordered: "Dipesan", purchased: "Sudah dibeli", ready: "Siap digunakan", not_needed: "Tidak diperlukan" };
-const procurementTypeLabel = { purchase: "Pembelian", borrow: "Peminjaman", inventory: "Inventaris" };
+const procurementTypeLabel = { purchase: "Pembelian", borrow: "Peminjaman", inventory: "Inventaris", sponsor: "Kontribusi Sponsor" };
 const dateFmt = (value) => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(value + "T00:00:00")) : "—";
 
 export default function ProcurementSection({ eventId, items, members, categories, vendors = [], sponsorContributions = [], linkedProcurementIds = [], procurementError = "", standalone = false }) {
@@ -82,6 +82,7 @@ export default function ProcurementSection({ eventId, items, members, categories
             {visibleItems.map((item) => {
               const isPurchase = (item.procurement_type ?? "purchase") === "purchase";
               const isBorrow = item.procurement_type === "borrow";
+              const isSponsor = item.procurement_type === "sponsor";
               const isPurchased = isPurchase && ["purchased", "ready"].includes(item.status);
               const isLinked = linkedIds.has(item.id);
               return (
@@ -100,7 +101,7 @@ export default function ProcurementSection({ eventId, items, members, categories
                       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                         {isPurchase ? <><div><dt className="text-zinc-500">Estimasi total</dt><dd className="font-medium">{currency(item.est_unit_price == null ? null : Number(item.est_unit_price) * Number(item.quantity))}</dd></div><div><dt className="text-zinc-500">Aktual total</dt><dd className="font-medium">{currency(item.actual_unit_price == null ? null : Number(item.actual_unit_price) * Number(item.quantity))}</dd></div></> : null}
                         <div><dt className="text-zinc-500">PIC</dt><dd>{memberById.get(item.pic_member_id)?.full_name ?? "Belum ditentukan"}</dd></div>
-                        <div><dt className="text-zinc-500">{isPurchase ? "Supplier / toko" : isBorrow ? "Pemilik / pemberi pinjaman" : "Sumber inventaris"}</dt><dd>{vendorById.get(item.vendor_id)?.name ?? item.supplier ?? "—"}</dd></div>
+                        <div><dt className="text-zinc-500">{isSponsor ? "Kontribusi Sponsor" : isPurchase ? "Supplier / toko" : isBorrow ? "Pemilik / pemberi pinjaman" : "Sumber inventaris"}</dt><dd>{isSponsor ? item.supplier ?? "Kontribusi sponsor" : vendorById.get(item.vendor_id)?.name ?? item.supplier ?? "—"}</dd></div>
                         {isPurchase ? <div><dt className="text-zinc-500">Tanggal pembelian</dt><dd>{dateFmt(item.purchased_date)}</dd></div> : isBorrow ? <div><dt className="text-zinc-500">Rencana pengembalian</dt><dd>{dateFmt(item.expected_return_date)}</dd></div> : null}
                       </dl>
                       {item.notes ? <p className="mt-2 whitespace-pre-wrap text-xs text-zinc-500">Catatan: {item.notes}</p> : null}
