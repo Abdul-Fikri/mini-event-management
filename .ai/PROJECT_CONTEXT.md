@@ -304,3 +304,8 @@ The Procurement create/edit modal must preserve draft values when the Owner swit
 ## Feature note — Panitia account management (2026-11-28)
 
 The Owner's Add/Edit Member modal manages both the member directory record and a linked Supabase Auth account. Add requires email + initial password (minimum 8 characters); edit requires account email and allows optional password reset. Existing unlinked members can be linked by editing and entering credentials. Account operations use `createAdminClient()` only in server actions after `requireGroup()`; require `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` server-side. Never expose privileged keys or persist plaintext passwords. Apply migration `20261128_member_account_management.sql` before deploying.
+
+
+## Active feature — Panitia can create own Owner group (1 Dec 2026)
+
+Product decision: a Panitia can create their own group/event organization from **Pengaturan profil** without changing their membership role in the original group. They remain Panitia in group A and become Owner in their own group B. Login defaults linked Panitia accounts to the Panitia workspace. If the same account owns a group, explicit profile action switches to Owner workspace; direct `/dashboard` without the Owner selection redirects back to Panitia. `/onboarding` redirects linked Panitia accounts to profile settings. MVP supports one Owner group per account; no new DB migration planned. Branch: `feat/panitia-create-own-group`. Validate server actions, workspace cookie, login/logout, RLS, and direct-route behavior before merge.
