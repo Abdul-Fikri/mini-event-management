@@ -10,8 +10,10 @@ import { fieldErrors, readForm } from "@/lib/validators/helpers";
 
 export async function openOwnerWorkspace() {
   const owner = await requireOwner();
-  const group = await (await createClient()).from("groups").select("id").eq("owner_id", owner.id).maybeSingle();
-  if (!group.data) redirect("/onboarding");
+  const supabase = await createClient();
+  const { data: group, error } = await supabase.from("groups").select("id").eq("owner_id", owner.id).maybeSingle();
+  if (error) throw new Error("Gagal memeriksa grup Owner.");
+  if (!group) redirect("/onboarding");
   const cookieStore = await cookies();
   cookieStore.set("mem_workspace", "owner", {
     httpOnly: true,
