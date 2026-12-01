@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getOwnerGroup, requirePanitia } from "@/lib/auth";
 import GroupForm from "@/components/groups/GroupForm";
+import { openOwnerWorkspace } from "@/actions/groups";
 
 export const metadata = { title: "Pengaturan Profil Panitia" };
 
