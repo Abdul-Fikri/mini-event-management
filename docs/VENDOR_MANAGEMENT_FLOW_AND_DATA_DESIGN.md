@@ -146,3 +146,30 @@ The same Master Vendor may be referenced by procurement items in multiple events
 - Global/shared vendor directory across Owner groups.
 - Automatic vendor payment or bank integration.
 - A separate booking module unless discovery shows Procurement does not represent the required booking lifecycle.
+
+
+## 9. Existing schema findings (reviewed 1 Dec 2026)
+
+Reviewed the merged Procurement → Finance migration `supabase/migrations/20261111_procurement_finance_integration.sql` and the current `src/actions/procurement.js` / `src/actions/finance.js` behavior.
+
+Existing integration already provides:
+- `procurement_items` with event/group scope, supplier text, purchase status, quantity, actual unit price, category, and purchased date (some fields were added by existing migrations).
+- `transactions.procurement_item_id` as a unique nullable link to a Finance expense.
+- Composite event/group foreign-key integrity for the Procurement ↔ Finance link.
+- Trigger-based create/update of one linked expense when a purchase reaches `purchased` or `ready`.
+- Linked expense synchronization from procurement fields, and Finance-side protection from editing/deleting linked expenses.
+- `ordered` items contribute to budget commitments but do not count as actual cash expenses.
+
+The existing migration is present in repository history; repository presence does not prove it has been applied to the target Supabase database.
+
+### Refined MVP mapping
+
+- Keep `procurement_items.supplier` for backward compatibility and historical display. It is currently free-text supplier information.
+- Add a nullable stable `vendor_id` reference to `procurement_items` when the vendor feature is implemented. Existing procurement rows remain valid with `vendor_id = null`.
+- Master Vendor should be group-scoped, with a unique composite key such as `(id, group_id)`; the Procurement reference should validate `(vendor_id, group_id)` against that key so cross-group attachment is impossible at the database level.
+- On selection, synchronize `supplier` to the vendor's display name for compatibility with current Procurement/Finance UI and the existing expense trigger. Keep `vendor_id` as the canonical identity; do not rely on supplier text for joins.
+- The existing Finance transaction should continue to reference the Procurement item via `procurement_item_id`. A separate `transactions.vendor_id` is not required for MVP because the trace path is Finance transaction → Procurement item → Master Vendor.
+- If vendor is renamed later, historical transaction descriptions/reference should not be unexpectedly rewritten unless current Procurement edit semantics explicitly do so. Preserve the event purchase snapshot where needed.
+- No new event-vendor association table is recommended for MVP: the existing Procurement item already represents the event's purchased requirement. Add a separate event association only if a real booking/communication workflow requires fields not represented by Procurement.
+
+This refines the earlier generic model: reuse the current Procurement and Finance structures rather than introducing a second procurement or vendor-payment layer.
