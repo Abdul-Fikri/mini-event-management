@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 import { fieldErrors, readForm } from "@/lib/validators/helpers";
 function failure(message, values = {}, errors = {}) { return { ok: false, message, errors, values }; }
@@ -40,14 +41,27 @@ export async function login(prevState, formData) {
   }
   if (safeNext(raw.next)) redirect(safeNext(raw.next));
   const { data: userData } = await supabase.auth.getUser();
+  const cookieStore = await cookies();
   if (userData?.user?.id) {
     const { data: panitia } = await supabase.from("members").select("id").eq("auth_user_id", userData.user.id).maybeSingle();
-    if (panitia) redirect("/panitia");
+    if (panitia) {
+      cookieStore.set("mem_workspace", "panitia", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+      redirect("/panitia");
+    }
   }
+  cookieStore.delete("mem_workspace");
   redirect("/dashboard");
 }
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
+  const cookieStore = await cookies();
+  cookieStore.delete("mem_workspace");
   redirect("/login");
 }
