@@ -10,12 +10,13 @@ import { getTodayJakartaDate } from "@/lib/dates";
 
 const empty={message:"",errors:{},values:{}};
 const purchasedStatuses=new Set(["purchased","ready"]);
-const procurementTypes=new Set(["purchase","borrow","inventory"]);
+const procurementTypes=new Set(["purchase","borrow","inventory","sponsor"]);
 
 function procurementPaths(eventId,returnPath){
  revalidatePath("/events/"+eventId);
  revalidatePath("/events/"+eventId+"/pengadaan");
  revalidatePath("/events/"+eventId+"/keuangan");
+ revalidatePath("/events/"+eventId+"/sponsors");
  if(returnPath)revalidatePath(returnPath);
 }
 
@@ -60,6 +61,7 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   if(!category)return {...empty,message:"Kategori anggaran tidak valid untuk event ini.",errors:{category_id:"Pilih kategori dari event ini."},values};
  }
  let selectedVendor=null;
+ let selectedSponsorContribution=null;
 
  let existingItem=null;
  let existingVendorId=null;
@@ -88,6 +90,23 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   }
  }
 
+ if(parsed.data.fulfillment_source==="sponsor"){
+  if(parsed.data.procurement_type!=="sponsor"||parsed.data.vendor_id||!parsed.data.sponsor_contribution_id){
+   return {...empty,message:"Pemenuhan dari Sponsor harus menggunakan jenis Sponsor dan memilih kontribusi non-tunai.",errors:{sponsor_contribution_id:"Pilih kontribusi barang/jasa sponsor dan gunakan jenis Sponsor."},values};
+  }
+  const {data:contribution,error:contributionError}=await supabase.from("sponsor_contributions").select("id,contribution_type,status,title").eq("id",parsed.data.sponsor_contribution_id).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
+  if(contributionError||!contribution||contribution.contribution_type==="cash"||contribution.status==="cancelled"){
+   return {...empty,message:"Kontribusi sponsor tidak tersedia atau bukan kontribusi non-tunai.",errors:{sponsor_contribution_id:"Pilih kontribusi barang, jasa, fasilitas, atau lainnya yang aktif."},values};
+  }
+  selectedSponsorContribution=contribution;
+ }else{
+  if(parsed.data.sponsor_contribution_id||parsed.data.procurement_type==="sponsor"){
+   return {...empty,message:"Jenis Sponsor harus menggunakan sumber pemenuhan Sponsor.",errors:{fulfillment_source:"Pilih sumber Sponsor untuk item kontribusi sponsor."},values};
+  }
+  if(parsed.data.fulfillment_source==="vendor"&&!parsed.data.vendor_id){
+   return {...empty,message:"Pilih Vendor Event untuk sumber Vendor, atau gunakan sumber Lainnya.",errors:{vendor_id:"Pilih Vendor Event."},values};
+  }
+ }
  if(parsed.data.vendor_id){
   const {data:eventVendor,error:eventVendorError}=await supabase.from("event_vendors").select("id,status,booking_status").eq("event_id",eventId).eq("group_id",group.id).eq("vendor_id",parsed.data.vendor_id).maybeSingle();
   if(eventVendorError||!eventVendor)return {...empty,message:"Tambahkan Vendor ke menu Vendor Event terlebih dahulu.",errors:{vendor_id:"Vendor harus terhubung ke event ini sebelum digunakan di Pengadaan."},values};
@@ -112,7 +131,9 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
  const transitioningToPurchased=isPurchase&&purchasedStatuses.has(parsed.data.status)&&(!existingItem||!purchasedStatuses.has(existingItem.status)||existingItem.procurement_type!=="purchase");
  const payload={
   ...parsed.data,
-  supplier:selectedVendor?.name??parsed.data.supplier,
+  supplier:selectedVendor?.name??(selectedSponsorContribution ? selectedSponsorContribution.title : parsed.data.supplier),
+  fulfillment_source:parsed.data.fulfillment_source,
+  sponsor_contribution_id:selectedSponsorContribution?.id??null,
   est_unit_price:isPurchase?parsed.data.est_unit_price:null,
   actual_unit_price:isPurchase?parsed.data.actual_unit_price:null,
   category_id:isPurchase?parsed.data.category_id:null,
