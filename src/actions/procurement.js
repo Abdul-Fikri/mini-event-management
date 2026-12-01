@@ -59,10 +59,12 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   const {data:category}=await supabase.from("budget_categories").select("id").eq("id",parsed.data.category_id).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
   if(!category)return {...empty,message:"Kategori anggaran tidak valid untuk event ini.",errors:{category_id:"Pilih kategori dari event ini."},values};
  }
+ let selectedVendor=null;
  if(parsed.data.vendor_id){
   const {data:vendor,error:vendorError}=await supabase.from("vendors").select("id,name,status").eq("id",parsed.data.vendor_id).eq("group_id",group.id).maybeSingle();
   if(vendorError||!vendor)return {...empty,message:"Vendor tidak ditemukan pada grup ini.",errors:{vendor_id:"Pilih Vendor dari Master Vendor grup."},values};
   if(vendor.status!=="active")return {...empty,message:"Vendor arsip tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Pilih Vendor yang aktif."},values};
+  selectedVendor=vendor;
  }
 
  let existingItem=null;
@@ -97,6 +99,7 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
  const transitioningToPurchased=isPurchase&&purchasedStatuses.has(parsed.data.status)&&(!existingItem||!purchasedStatuses.has(existingItem.status)||existingItem.procurement_type!=="purchase");
  const payload={
   ...parsed.data,
+  supplier:selectedVendor?.name??parsed.data.supplier,
   est_unit_price:isPurchase?parsed.data.est_unit_price:null,
   actual_unit_price:isPurchase?parsed.data.actual_unit_price:null,
   category_id:isPurchase?parsed.data.category_id:null,
