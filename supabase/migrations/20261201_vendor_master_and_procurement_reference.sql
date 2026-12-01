@@ -150,4 +150,33 @@ comment on column public.procurement_items.vendor_id is
 comment on column public.procurement_items.supplier is
   'Legacy supplier display snapshot; vendor_id is canonical when present.';
 
+
+
+-- Keep the legacy supplier snapshot (and its linked Finance reference) current
+-- when an Owner renames a Master Vendor.
+create or replace function public.sync_vendor_name_to_procurement_snapshot()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.name is distinct from old.name then
+    update public.procurement_items
+       set supplier = new.name
+     where vendor_id = new.id
+       and group_id = new.group_id
+       and supplier is distinct from new.name;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists vendors_sync_procurement_snapshot on public.vendors;
+create trigger vendors_sync_procurement_snapshot
+  after update of name on public.vendors
+  for each row execute function public.sync_vendor_name_to_procurement_snapshot();
+
+revoke all on function public.sync_vendor_name_to_procurement_snapshot() from public, anon;
+grant execute on function public.sync_vendor_name_to_procurement_snapshot() to authenticated;
+
 commit;
