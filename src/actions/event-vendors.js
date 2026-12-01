@@ -98,6 +98,25 @@ export async function setEventVendorStatus(formData) {
   if (!eventId || !eventVendorId || !["active", "archived"].includes(status)) return;
 
   const supabase = await createClient();
+  if (status === "active") {
+    const { data: association } = await supabase
+      .from("event_vendors")
+      .select("vendor_id")
+      .eq("id", eventVendorId)
+      .eq("event_id", eventId)
+      .eq("group_id", group.id)
+      .maybeSingle();
+    if (!association) redirect(eventVendorPath(eventId) + "?vendor_event_error=save_failed");
+    const { data: vendor } = await supabase
+      .from("vendors")
+      .select("status")
+      .eq("id", association.vendor_id)
+      .eq("group_id", group.id)
+      .maybeSingle();
+    if (!vendor || vendor.status !== "active") {
+      redirect(eventVendorPath(eventId) + "?vendor_event_error=vendor_unavailable");
+    }
+  }
   const { data, error } = await supabase
     .from("event_vendors")
     .update({ status })
