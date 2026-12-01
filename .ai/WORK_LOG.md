@@ -333,3 +333,13 @@ Owner asked to extend the Panitia modal interaction to other management pages wh
 ## 2026-11-28 — Panitia account management
 
 Started branch `feat/member-account-management` from `main`. Updated member save action, member modal, member list, members page queries, and admin client error text. Added migration `20261128_member_account_management.sql` and documented server-only privileged key requirement. Remaining verification: inspect exact diff, run lint/build, apply migration in Supabase, test Owner create/edit/link and Panitia login, and verify account deletion behavior before merge.
+
+
+## 1 December 2026 — Panitia creates own group
+
+- Confirmed PR #38 (Panitia account management) is merged into main.
+- Created `feat/panitia-create-own-group` from main.
+- Added `Pengaturan profil` entry in Panitia header and `/panitia/pengaturan` page. Panitia without an Owner group can create their own group using existing GroupForm; account becomes Owner only in the new group while membership in the source group remains Panitia.
+- Added explicit workspace selection: login resets linked Panitia to Panitia workspace; Owner dashboard entry uses a server action that sets an HttpOnly `mem_workspace=owner` cookie; logout clears it. `requireGroup` redirects a Panitia account to `/panitia` unless Owner workspace was explicitly selected. `/onboarding` redirects linked Panitia to profile settings.
+- Updated role and product documentation in the same branch. No DB migration, production SQL, merge, or deployment.
+- Verification still pending: inspect final diff, lint/build, direct URL checks, create group, account with both Panitia and Owner access, cookie behavior, RLS, Preview, and Owner UAT.
