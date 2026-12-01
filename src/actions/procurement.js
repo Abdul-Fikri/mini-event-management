@@ -89,6 +89,9 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
  }
 
  if(parsed.data.vendor_id){
+  const {data:eventVendor,error:eventVendorError}=await supabase.from("event_vendors").select("id,status").eq("event_id",eventId).eq("group_id",group.id).eq("vendor_id",parsed.data.vendor_id).maybeSingle();
+  if(eventVendorError||!eventVendor)return {...empty,message:"Tambahkan Vendor ke menu Vendor Event terlebih dahulu.",errors:{vendor_id:"Vendor harus terhubung ke event ini sebelum digunakan di Pengadaan."},values};
+  if(eventVendor.status!=="active"&&parsed.data.vendor_id!==existingVendorId)return {...empty,message:"Vendor yang dikeluarkan dari event tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Aktifkan kembali Vendor di menu Vendor Event."},values};
   const {data:vendor,error:vendorError}=await supabase.from("vendors").select("id,name,status").eq("id",parsed.data.vendor_id).eq("group_id",group.id).maybeSingle();
   if(vendorError||!vendor)return {...empty,message:"Vendor tidak ditemukan pada grup ini.",errors:{vendor_id:"Pilih Vendor dari Master Vendor grup."},values};
   if(vendor.status!=="active"&&parsed.data.vendor_id!==existingVendorId)return {...empty,message:"Vendor arsip tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Pilih Vendor yang aktif."},values};
