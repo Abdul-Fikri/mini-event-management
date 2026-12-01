@@ -188,3 +188,10 @@ The schema audit confirmed the existing Owner RLS pattern (`groups.owner_id = au
 - Preserves the existing Finance linkage and does not create a separate vendor-payment ledger.
 
 The migration is **not applied** to Supabase. The Vendor feature is not runtime-complete: UI, Server Actions, validators, Procurement selection, and automated tests remain. Before migration application, reconcile remote migration history/schema and review the SQL with the Owner.
+
+
+## 11. Application progress (1 December 2026)
+
+Owner Master Vendor CRUD/archive UI and the optional Procurement selector have been added to the stacked PR #40. The Server Action scopes reads/writes to the Owner's group and rejects archived vendors for new Procurement. The selected Vendor name is retained in the existing supplier snapshot for Finance compatibility.
+
+The migration is still unapplied. Before the column exists, Procurement omits vendor_id and continues using the manual supplier field. Panitia read policy was refined to permit read access to a group's vendor master only when the Panitia is assigned to an event in that group; mutation remains Owner-only.
