@@ -489,4 +489,4 @@ Master Vendor direncanakan sebagai direktori vendor reusable tingkat grup/organi
 
 ## Clean Code — batas ukuran file
 
-Project mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): target file 300–500 baris, evaluasi pemecahan saat mendekati 300 baris, dan **batas absolut 600 baris per file**. Jangan menambah tanggung jawab baru pada file yang mendekati batas; pecah berdasarkan domain/tanggung jawab yang jelas. Standar berlaku untuk file engineering yang dipelihara.
+Source code mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang yang diperbolehkan 300–600 baris, dengan **batas absolut 600 baris per file**. File kecil di bawah 300 baris tetap diperbolehkan; evaluasi pemecahan sekitar 300–500 baris jika tanggung jawab mulai bercampur. Jangan menambah tanggung jawab baru pada file yang mendekati/melewati batas; pecah berdasarkan domain/tanggung jawab yang jelas.
