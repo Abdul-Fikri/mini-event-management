@@ -10,7 +10,7 @@ export default async function EventProcurementPage({ params, searchParams }) {
     supabase.from("event_members").select("member_id").eq("event_id", id).eq("group_id", group.id),
     supabase.from("budget_categories").select("id,name").eq("event_id", id).eq("group_id", group.id).order("name"),
     supabase.from("transactions").select("procurement_item_id").eq("event_id", id).eq("group_id", group.id).not("procurement_item_id", "is", null),
-    supabase.from("vendors").select("id,name").eq("group_id", group.id).eq("status", "active").order("name"),
+    supabase.from("vendors").select("id,name,status").eq("group_id", group.id).order("name"),
   ]);
   const memberIds = [...new Set((assignments ?? []).map(item => item.member_id))];
   const { data: members } = memberIds.length
