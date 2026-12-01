@@ -98,14 +98,16 @@ export async function setEventVendorStatus(formData) {
   if (!eventId || !eventVendorId || !["active", "archived"].includes(status)) return;
 
   const supabase = await createClient();
+  let association = null;
   if (status === "active") {
-    const { data: association } = await supabase
+    const { data: currentAssociation } = await supabase
       .from("event_vendors")
       .select("vendor_id,booking_status")
       .eq("id", eventVendorId)
       .eq("event_id", eventId)
       .eq("group_id", group.id)
       .maybeSingle();
+    association = currentAssociation;
     if (!association) redirect(eventVendorPath(eventId) + "?vendor_event_error=save_failed");
     const { data: vendor } = await supabase
       .from("vendors")
@@ -118,7 +120,7 @@ export async function setEventVendorStatus(formData) {
     }
   }
   const updatePayload = { status };
-  if (status === "active" && association.booking_status === "cancelled") {
+  if (status === "active" && association?.booking_status === "cancelled") {
     updatePayload.booking_status = "planned";
   }
   const { data, error } = await supabase
