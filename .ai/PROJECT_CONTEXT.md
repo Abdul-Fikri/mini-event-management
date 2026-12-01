@@ -1,6 +1,6 @@
 # Project Context — Mini Event Management System
 
-Last reviewed: 26 November 2026
+Last reviewed: 1 December 2026
 
 Repository: https://github.com/Abdul-Fikri/mini-event-management
 Production URL reported by owner: https://mini-event-management-gules.vercel.app
@@ -304,3 +304,39 @@ The Procurement create/edit modal must preserve draft values when the Owner swit
 ## Feature note — Panitia account management (2026-11-28)
 
 The Owner's Add/Edit Member modal manages both the member directory record and a linked Supabase Auth account. Add requires email + initial password (minimum 8 characters); edit requires account email and allows optional password reset. Existing unlinked members can be linked by editing and entering credentials. Account operations use `createAdminClient()` only in server actions after `requireGroup()`; require `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` server-side. Never expose privileged keys or persist plaintext passwords. Apply migration `20261128_member_account_management.sql` before deploying.
+
+
+## Active feature — Panitia can create own Owner group (1 Dec 2026)
+
+Product decision: a Panitia can create their own group/event organization from **Pengaturan profil** without changing their membership role in the original group. They remain Panitia in group A and become Owner in their own group B. Login defaults linked Panitia accounts to the Panitia workspace. If the same account owns a group, explicit profile action switches to Owner workspace; direct `/dashboard` without the Owner selection redirects back to Panitia. `/onboarding` redirects linked Panitia accounts to profile settings. MVP supports one Owner group per account; no new DB migration planned. Branch: `feat/panitia-create-own-group`. Validate server actions, workspace cookie, login/logout, RLS, and direct-route behavior before merge.
+
+
+## Product direction — Master Vendor (1 Dec 2026)
+
+Owner wants an event vendor-management/master-vendor capability for vendor types of any kind. Treat Master Vendor as a reusable organization/group-level directory, not as vendor records tied to one event. Master details (contact, category/tag, service, optional indicative price/notes) should be reusable across events; event-specific booking, PIC, offer/final price, quantity, dates, and requirements belong to the event-vendor association. Vendor selection should integrate with Procurement and must not bypass the existing procurement-to-finance rules. Flexible categories; avoid a hard-coded limited vendor taxonomy. Requirements: `docs/VENDOR_MASTER_REQUIREMENTS.md`. This is planned only, not implemented; no schema/migration is approved yet.
+
+## Mandatory clean code file-size standard (1 Dec 2026)
+
+All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: allowed range 300–600 physical lines for source files, review splitting around 300–500 when responsibilities grow, and absolute maximum 600 lines/file; smaller focused files remain valid. Never exceed 600. Split by cohesive responsibility; avoid artificial micro-files or line-count manipulation. Check touched files in PR review and update docs when architecture changes.
+
+
+## Vendor planning status — 1 December 2026
+- Master Vendor remains design-only; no Vendor schema/migration, UI, Server Action, or RLS has been implemented.
+- Use the group-scoped Master Vendor directory; attach a nullable stable vendor reference to existing Procurement items when implementation begins. Keep the existing `supplier` text field for compatibility.
+- Do not create a separate vendor payment ledger or duplicate Finance transaction. Trace Finance expense through the existing unique `transactions.procurement_item_id` link.
+- PR #39 is open/draft and must not be treated as merged or deployed. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+
+
+## Vendor Master — migration draft (1 December 2026)
+- Schema/RLS audit confirms `groups.owner_id` is the Owner boundary; `procurement_items` already has group/event composite integrity and `supplier` is free text (max 120 chars).
+- Draft migration `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` creates group-owned `vendors`, nullable `procurement_items.vendor_id`, composite group FK, and archive status. Existing `supplier` remains a snapshot for compatibility with Procurement and the Finance trigger.
+- Vendor access policy: Owner CRUD only within owned group; Panitia assigned to an event in the group may read the group's vendor list for event Procurement selection; writes remain Owner-only. DB FK rejects cross-group vendor references.
+- This is a draft migration in branch `feat/vendor-master-migration`; not applied to Supabase. No Vendor UI or Server Actions have been implemented. Finance continues to trace through `transactions.procurement_item_id` → Procurement item → Vendor.
+
+
+## Vendor Master — runtime implementation draft (1 December 2026)
+- Added Owner-facing /vendors page with create/edit, active/archive toggling, group-scoped Server Actions, and Zod validation. Navigation includes Master Vendor.
+- Integrated optional Master Vendor selection into Procurement form/list and validated vendor belongs to Owner group and is active. Procurement keeps supplier snapshot; selected vendor name is synchronized into it.
+- Procurement code checks whether procurement_items.vendor_id exists and preserves legacy saves when the Vendor migration has not yet been applied. Vendor pages show a migration-needed notice when the table is absent.
+- RLS draft permits a Panitia assigned to an event in a group to read that group's master vendors for selection; writes remain Owner-only. Cross-group composite FK remains the database boundary.
+- Code and migration are on stacked PR #40, based on PR #39. SQL has not been applied to Supabase; no runtime database test/lint/build has been run yet.

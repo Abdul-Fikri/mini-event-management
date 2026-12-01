@@ -474,3 +474,64 @@ PR #36: https://github.com/Abdul-Fikri/mini-event-management/pull/36 — open/un
 Source implementation ditambahkan pada branch `feat/member-account-management`: form anggota menggabungkan data Panitia dan kredensial akun, Server Action membuat/memperbarui akun Auth melalui Admin API, daftar anggota menampilkan status akun, dan email akun disimpan pada `members.account_email`.
 
 Migration baru: `supabase/migrations/20261128_member_account_management.sql`. Status deployment/verification belum terkonfirmasi. Migration harus diterapkan pada Supabase sebelum versi ini digunakan; lint/build, Preview, dan Owner/Panitia UAT perlu dilakukan sebelum merge/deploy.
+
+
+## 1 December 2026 — Panitia own group workspace (in progress)
+
+- Added profile-settings entry from the Panitia workspace and a dedicated `/panitia/pengaturan` page.
+- Panitia can create one Owner group using the existing group form; group ownership is derived from the authenticated user.
+- Added explicit server-side workspace selection cookie: login defaults linked Panitia accounts to Panitia; Owner workspace entry is through the profile action; logout clears selection.
+- `/onboarding` now routes linked Panitia accounts to profile settings.
+- No new database migration. Verification is pending: lint/build, direct URL behavior, cookie reset across login/logout, group creation, Owner dashboard access, and Supabase RLS on Preview/test environment.
+
+
+## Product planning — Master Vendor (1 December 2026)
+
+- Owner proposed a reusable **Master Vendor** directory for vendor/supplier types of any kind used across events.
+- Requirements are documented in `docs/VENDOR_MASTER_REQUIREMENTS.md`: group-level reusable vendor records, flexible category/tags, optional contact/service/indicative price fields, event-specific booking/price/PIC details, and future connection to Procurement without bypassing the existing Finance sync rules.
+- This is product planning only; Vendor UI, schema, migrations, RLS, and event assignment have not been implemented.
+
+## Engineering standard — file size (1 December 2026)
+
+- Added `docs/CLEAN_CODE_STANDARDS.md` as the project standard.
+- Target 300–500 lines/file; evaluate splitting at around 300 lines; hard maximum **600 lines per maintained file**. Do not exceed 600. Split by cohesive responsibility and avoid artificial one-function files.
+
+
+## Engineering standard — file size (1 December 2026)
+
+- The permitted range for maintained source-code files is 300–600 physical lines; 600 is a strict hard maximum.
+- Smaller focused files below 300 lines remain valid. Do not add code just to reach a minimum line count.
+- Review splitting around 300–500 lines when responsibilities grow or become mixed. Split by cohesive responsibility.
+- Documentation and generated/lock files are not forced to meet a source-code minimum; never manipulate line counts by compressing statements.
+- Reference: `docs/CLEAN_CODE_STANDARDS.md`.
+
+
+## Vendor Management — planning only (1 December 2026)
+- Requirements: `docs/VENDOR_MASTER_REQUIREMENTS.md`.
+- Flow/logical design: `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md`.
+- Not implemented: Master Vendor table/schema, `vendor_id` on Procurement, RLS/policies, CRUD UI, Server Actions, vendor selection, and tests.
+- No Vendor migration file exists yet; no Vendor SQL should be applied.
+- Design reuses existing Procurement → Finance integration. A future Finance expense remains linked through `transactions.procurement_item_id`; do not create a separate payment ledger or duplicate expense.
+- PR #39 is open/draft/unmerged; latest reviewed head `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`. Preview/build status for this exact head is not verified here.
+
+
+## Vendor Master status — 1 December 2026
+
+**Status: schema migration draft only; not applied and not runtime implemented.**
+
+- Migration draft: `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on branch `feat/vendor-master-migration`.
+- It adds group-scoped Master Vendor data, a nullable composite group-scoped `procurement_items.vendor_id`, archive status, Owner CRUD RLS, event-assigned Panitia read policy, and a trigger to keep legacy `supplier` text synchronized when selecting an active vendor.
+- Existing Finance integration is intentionally unchanged; the trace remains Finance transaction → Procurement item → Vendor.
+- Not yet done: Owner Vendor CRUD/search/archive UI, Server Actions/validation, Procurement vendor selector, integration tests, cross-group/RLS testing, and target Supabase migration application.
+- Do not run the migration until the target database's migration history and actual schema are reconciled and the SQL is reviewed.
+
+
+## Vendor Master — implementation draft (1 December 2026)
+
+**Status: UI and application integration added on PR #40; database migration is still a draft and has not been applied.**
+
+- Owner /vendors page supports create/edit and archive/reactivate. Server Actions use requireGroup, group filters, and Zod validation.
+- Master Vendor is available in primary navigation and as an optional selector in Procurement. The selected Vendor's name is synchronized to the existing supplier snapshot; Finance linkage remains unchanged.
+- Procurement action checks the presence of vendor_id so legacy Procurement saves remain possible before the migration is applied.
+- Migration/RLS draft: supabase/migrations/20261201_vendor_master_and_procurement_reference.sql.
+- Pending: lint/build, test database migration application, automated RLS/cross-group tests, verify preview after migration, and review/merge PR #40 after PR #39 dependency is resolved.

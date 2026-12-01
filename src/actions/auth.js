@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 import { fieldErrors, readForm } from "@/lib/validators/helpers";
 function failure(message, values = {}, errors = {}) { return { ok: false, message, errors, values }; }
@@ -24,7 +25,19 @@ export async function register(prevState, formData) {
     console.error("[register]", error.message, error.code);
     return failure(SIGN_UP_ERRORS[error.code] ?? "Pendaftaran gagal. Periksa email dan password, lalu coba lagi.", values);
   }
-  if (data.session) redirect(safeNext(raw.next) ?? "/onboarding");
+  if (data.session) {
+    if (safeNext(raw.next)) {
+      const cookieStore = await cookies();
+      cookieStore.set("mem_workspace", "panitia", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+    redirect(safeNext(raw.next) ?? "/onboarding");
+  }
   return { ok: true, message: "Pendaftaran berhasil. Periksa email untuk konfirmasi, lalu buka kembali tautan undangan.", errors: {}, values: {} };
 }
 export async function login(prevState, formData) {
@@ -38,16 +51,38 @@ export async function login(prevState, formData) {
     if (error.code === "email_not_confirmed") return failure("Email belum dikonfirmasi. Buka email Anda dan klik tautan konfirmasi.", values);
     return failure("Email atau password salah.", values);
   }
-  if (safeNext(raw.next)) redirect(safeNext(raw.next));
+  const cookieStore = await cookies();
+  if (safeNext(raw.next)) {
+    cookieStore.set("mem_workspace", "panitia", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+    redirect(safeNext(raw.next));
+  }
   const { data: userData } = await supabase.auth.getUser();
   if (userData?.user?.id) {
     const { data: panitia } = await supabase.from("members").select("id").eq("auth_user_id", userData.user.id).maybeSingle();
-    if (panitia) redirect("/panitia");
+    if (panitia) {
+      cookieStore.set("mem_workspace", "panitia", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+      redirect("/panitia");
+    }
   }
+  cookieStore.delete("mem_workspace");
   redirect("/dashboard");
 }
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
+  const cookieStore = await cookies();
+  cookieStore.delete("mem_workspace");
   redirect("/login");
 }

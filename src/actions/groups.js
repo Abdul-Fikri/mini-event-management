@@ -2,10 +2,28 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwner } from "@/lib/auth";
 import { groupSchema } from "@/lib/validators/group";
 import { fieldErrors, readForm } from "@/lib/validators/helpers";
+
+export async function openOwnerWorkspace() {
+  const owner = await requireOwner();
+  const supabase = await createClient();
+  const { data: group, error } = await supabase.from("groups").select("id").eq("owner_id", owner.id).maybeSingle();
+  if (error) throw new Error("Gagal memeriksa grup Owner.");
+  if (!group) redirect("/onboarding");
+  const cookieStore = await cookies();
+  cookieStore.set("mem_workspace", "owner", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+  redirect("/dashboard");
+}
 
 export async function createGroup(prevState, formData) {
   // Wajib login. owner_id selalu diambil dari sesi, TIDAK dari input form.
@@ -45,6 +63,14 @@ export async function createGroup(prevState, formData) {
     };
   }
 
+  const cookieStore = await cookies();
+  cookieStore.set("mem_workspace", "owner", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
   revalidatePath("/", "layout");
   redirect("/dashboard");
 }

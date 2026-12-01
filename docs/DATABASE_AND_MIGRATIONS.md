@@ -247,3 +247,31 @@ The migration is authored in branch `feat/procurement-types-and-loans` and has n
 Migration `20261128_member_account_management.sql` menambahkan kolom nullable `members.account_email`, melakukan backfill dari `auth.users.email` untuk akun Panitia yang sudah terhubung, dan menambahkan unique index case-insensitive pada email akun yang tidak null. Migration ini additive dan harus diterapkan di Supabase SQL Editor sebelum deploy versi pengelolaan akun Panitia. Tidak menjalankan ulang `schema.sql`.
 
 Akun dibuat/diperbarui melalui Supabase Admin Auth API di Server Action setelah Owner melewati `requireGroup()`. Operasi memerlukan `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` server-only. Password awal hanya diteruskan ke Auth API dan tidak ditulis ke tabel.
+
+
+## Vendor migration status — 1 December 2026
+- There is currently **no Vendor migration file** in the Vendor planning task/PR #39. The Vendor data model is documentation only; do not paste or run a Vendor SQL migration yet.
+- When implementation starts, first reconcile the actual Supabase migration history and schema with repository migrations. Apply only migrations confirmed missing from the target database; do not re-run files based only on their presence in GitHub.
+- The Vendor implementation should add a group-scoped Master Vendor and a nullable group-validated vendor reference on existing Procurement items, preserving the existing `supplier` text field. Finance remains linked through existing `transactions.procurement_item_id`; no new vendor payment ledger is planned.
+- PR #39 is open/draft/unmerged and contains no Vendor database changes.
+
+
+## 14. Vendor Master migration draft (1 December 2026)
+
+Draft file: `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` (branch `feat/vendor-master-migration`).
+
+The draft is additive and:
+- Creates `public.vendors`, scoped to one `groups` row, with flexible category/tags, optional contact/profile fields, and `active`/`archived` status.
+- Adds nullable `procurement_items.vendor_id` and a composite `(vendor_id, group_id)` foreign key. Existing rows remain unlinked and valid.
+- Keeps `procurement_items.supplier` as a compatibility/display snapshot because the current Finance expense trigger reads it. A trigger copies the selected active vendor name into `supplier`; the stable identity is `vendor_id`.
+- Allows Owner CRUD only for the Owner's group. Panitia assigned to an event in the group receives read-only access to that group's master list for selection. Cross-group vendor attachment is rejected by the composite FK.
+- Does not add `transactions.vendor_id`, an event-vendor join table, or a vendor payment ledger. Finance trace remains through `transactions.procurement_item_id`.
+
+**Not applied to Supabase.** Before applying, reconcile the target's remote migration history and actual columns/constraints/policies. Review the SQL, then apply only after explicit Owner approval. Repository file presence is not proof of remote application.
+
+
+## Vendor Master application integration (1 December 2026)
+
+The application branch now contains Owner CRUD/archive actions and an optional Vendor selector in Procurement. The selector validates the active Vendor against the Owner's group and keeps procurement_items.supplier as the compatible snapshot consumed by existing Finance integration.
+
+The migration remains a draft and has **not** been applied. Before migration, the Procurement action checks whether the vendor_id column exists and omits that field for legacy saves. This is a compatibility guard, not proof that the target schema is correct. Apply only after reviewing remote migration history/schema and the SQL with the Owner.

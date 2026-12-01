@@ -16,11 +16,12 @@ const statusLabel = { not_started: "Belum dimulai", requested: "Diminta", ordere
 const procurementTypeLabel = { purchase: "Pembelian", borrow: "Peminjaman", inventory: "Inventaris" };
 const dateFmt = (value) => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(value + "T00:00:00")) : "—";
 
-export default function ProcurementSection({ eventId, items, members, categories, linkedProcurementIds = [], procurementError = "", standalone = false }) {
+export default function ProcurementSection({ eventId, items, members, categories, vendors = [], linkedProcurementIds = [], procurementError = "", standalone = false }) {
   const [page, setPage] = useState(1);
   const [activeItem, setActiveItem] = useState(null);
   const memberById = new Map(members.map((member) => [member.id, member]));
   const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const vendorById = new Map(vendors.map((vendor) => [vendor.id, vendor]));
   const linkedIds = new Set(linkedProcurementIds);
   const active = items.filter((item) => item.status !== "not_needed" && (item.procurement_type ?? "purchase") === "purchase");
   const estimate = active.reduce((sum, item) => sum + (item.est_unit_price ?? 0) * Number(item.quantity), 0);
@@ -98,7 +99,7 @@ export default function ProcurementSection({ eventId, items, members, categories
                       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                         {isPurchase ? <><div><dt className="text-zinc-500">Estimasi total</dt><dd className="font-medium">{currency(item.est_unit_price == null ? null : Number(item.est_unit_price) * Number(item.quantity))}</dd></div><div><dt className="text-zinc-500">Aktual total</dt><dd className="font-medium">{currency(item.actual_unit_price == null ? null : Number(item.actual_unit_price) * Number(item.quantity))}</dd></div></> : null}
                         <div><dt className="text-zinc-500">PIC</dt><dd>{memberById.get(item.pic_member_id)?.full_name ?? "Belum ditentukan"}</dd></div>
-                        <div><dt className="text-zinc-500">{isPurchase ? "Supplier / toko" : isBorrow ? "Pemilik / pemberi pinjaman" : "Sumber inventaris"}</dt><dd>{item.supplier ?? "—"}</dd></div>
+                        <div><dt className="text-zinc-500">{isPurchase ? "Supplier / toko" : isBorrow ? "Pemilik / pemberi pinjaman" : "Sumber inventaris"}</dt><dd>{vendorById.get(item.vendor_id)?.name ?? item.supplier ?? "—"}</dd></div>
                         {isPurchase ? <div><dt className="text-zinc-500">Tanggal pembelian</dt><dd>{dateFmt(item.purchased_date)}</dd></div> : isBorrow ? <div><dt className="text-zinc-500">Rencana pengembalian</dt><dd>{dateFmt(item.expected_return_date)}</dd></div> : null}
                       </dl>
                       {item.notes ? <p className="mt-2 whitespace-pre-wrap text-xs text-zinc-500">Catatan: {item.notes}</p> : null}
@@ -149,7 +150,7 @@ export default function ProcurementSection({ eventId, items, members, categories
         title={activeItem?.mode === "edit" ? "Edit kebutuhan pengadaan" : "Tambah kebutuhan pengadaan"}
         description={activeItem?.mode === "edit" ? "Perbarui kebutuhan, jenis pengadaan, progres, dan detailnya." : "Catat kebutuhan event, jenis pengadaan, dan penanggung jawabnya."}
       >
-        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} item={activeItem.item ?? null} returnTo={returnTo} /> : null}
+        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} vendors={vendors} item={activeItem.item ?? null} returnTo={returnTo} /> : null}
       </Modal>
     </section>
   );

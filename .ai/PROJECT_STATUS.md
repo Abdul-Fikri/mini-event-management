@@ -239,3 +239,47 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Member list displays linked account email/status instead of invitation CTA.
 - Added migration `20261128_member_account_management.sql` for `members.account_email` and backfill.
 - Not yet verified locally or in Vercel Preview; Supabase migration is required before testing/deployment.
+
+
+## 1 December 2026 — Panitia own group workspace
+
+- Branch `feat/panitia-create-own-group` created from current main.
+- Implemented profile-settings entry, own-group creation UI, explicit Owner workspace switch, default Panitia workspace at login, workspace cookie cleanup on logout, and `/onboarding` redirect for linked Panitia.
+- No database migration, production SQL, merge, or deployment performed.
+- Local lint/build/browser E2E and Preview/Supabase UAT are not run yet. Review exact branch head and test access guards before merge.
+
+
+## 1 December 2026 — Product and engineering documentation additions
+
+- Added `docs/VENDOR_MASTER_REQUIREMENTS.md`: reusable group-level Master Vendor for any vendor type, separating master details from event-specific booking and pricing; future Procurement integration must preserve Finance sync behavior. Not implemented; no DB migration.
+- Added `docs/CLEAN_CODE_STANDARDS.md`: 300–500 lines target, review decomposition around 300, strict 600-line maximum per maintained file.
+- Updated Handbook, README, Implementation Status, Role Owner/Panitia, and AI project context. These docs are being committed to the existing PR #39 branch; no separate PR or feature implementation.
+
+
+## Clean Code standard clarification — 1 December 2026
+
+- Clarified the project rule: maintained source-code files may be 300–600 lines, with a strict hard cap of 600.
+- Small cohesive files below 300 lines are allowed; 300 is not a forced minimum. Review decomposition around 300–500 lines as responsibilities expand.
+- Generated/lock files and docs are not artificially resized. See `docs/CLEAN_CODE_STANDARDS.md`.
+
+
+## 1 December 2026 update — PR #39 / Vendor planning
+- PR #39 remains open, draft, unmerged. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+- PR #39 includes Panitia own-Owner-group workflow and Vendor requirements/flow/data-design documentation. Vendor feature itself is not implemented.
+- No Vendor migration exists yet; there is no Vendor SQL for the Owner to apply from this task.
+- Reviewed existing Procurement–Finance migration/source: vendor integration should reuse Procurement and its existing linked Finance expense, not add a second transaction path.
+- No local lint/build/browser E2E or latest-head Preview verification was performed in this session.
+
+
+## Vendor Master — 1 December 2026
+- Vendor flow and logical design reviewed against existing Procurement/Finance implementation.
+- Added draft SQL migration on `feat/vendor-master-migration`: group-scoped `vendors`, nullable `procurement_items.vendor_id`, group-composite FK, owner/panitia read RLS, and supplier snapshot trigger.
+- Migration is not applied to any Supabase database; verify remote migration history/schema before applying. No CRUD UI, Server Actions, or vendor selection integration yet.
+- Work is isolated from PR #39 by a stacked feature branch based on PR #39 head; review PR dependency before merging.
+
+
+## Vendor Master progress — 1 December 2026
+- Implemented in branch feat/vendor-master-migration: Owner Master Vendor page, create/edit/archive/reactivate actions, validation, navigation, and optional Procurement vendor selector/display.
+- Existing supplier text remains as compatibility snapshot; Finance integration is unchanged.
+- Procurement handles pre-migration schema by omitting vendor_id when the column is not present; choosing a Vendor requires migration availability.
+- PR #40 remains draft/open and depends on PR #39. Migration not applied to Supabase. Automated tests and lint/build are still pending.

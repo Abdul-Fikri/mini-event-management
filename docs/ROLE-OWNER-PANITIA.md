@@ -34,6 +34,18 @@ Catatan: tabel akses menggambarkan alur aplikasi/UI yang ditemukan. Policy datab
 6. Owner mengisi rundown, tugas, pengadaan, dan keuangan.
 7. Untuk memberikan akses workspace, Owner membuat undangan untuk data anggota dan email yang sesuai.
 
+
+### Panitia membuat grup Owner sendiri (PR fitur aktif)
+
+- Panitia membuka **Pengaturan profil** dari header workspace Panitia.
+- Jika belum memiliki grup Owner, halaman menampilkan form untuk membuat satu grup milik sendiri. Setelah grup dibuat, akun menjadi Owner pada grup baru dan masuk ke dashboard Owner.
+- Keanggotaan Panitia pada grup asal tidak berubah; satu akun dapat menjadi Panitia di grup A dan Owner di grup B.
+- Login tetap mengarahkan akun yang terhubung sebagai Panitia ke workspace Panitia secara default.
+- Untuk akun yang juga memiliki grup Owner, masuk ke workspace Owner harus melalui tombol **Buka dashboard Owner** di Pengaturan profil. Cookie workspace diatur server-side; akses langsung ke `/dashboard` tanpa pilihan Owner akan kembali ke workspace Panitia.
+- Route `/onboarding` untuk akun yang sudah terhubung sebagai Panitia mengarahkan ke Pengaturan profil agar alur pembuatan grup tidak muncul sebagai perpindahan role otomatis.
+- MVP saat ini tetap membatasi satu grup Owner per akun (unique `groups.owner_id`); belum ada multi-organization switcher atau beberapa grup Owner per akun.
+- Tidak ada migration database baru untuk alur ini: memakai tabel `groups` dan Server Action `createGroup` yang sudah ada. Uji login/logout, pembuatan grup, cookie workspace, dan RLS pada Preview/Supabase test sebelum merge.
+
 ## 4. Alur Panitia
 
 1. Owner membuat invitation untuk anggota dan email.
@@ -77,3 +89,17 @@ Keanggotaan grup dan keanggotaan event adalah dua hal berbeda.
 - Pertahankan RLS sebagai lapisan database.
 - Jangan menambahkan kemampuan edit untuk Panitia sebelum aturan produk, UI, Server Actions, dan RLS disepakati bersama.
 - Jangan menyimpulkan migration sudah diterapkan hanya karena file migration tersedia di repository.
+
+
+## Arah fitur — Master Vendor
+
+Owner direncanakan dapat mengelola direktori Master Vendor reusable pada tingkat grup untuk berbagai jenis vendor/layanan, lalu memilihnya saat vendor digunakan pada event. Informasi booking, PIC internal, dan harga final tetap event-specific. Ini masih requirements/planning, belum fitur aktif. Detail: [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md).
+
+Engineering files mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang 300–600 baris per file source code dengan batas absolut 600; file lebih kecil tetap valid dan pemecahan dievaluasi sekitar 300–500 baris.
+
+
+## Master Vendor — update status (1 December 2026)
+- Owner-facing Master Vendor page and CRUD/archive actions have been added on PR #40.
+- Owner can select an active Master Vendor on Procurement. The existing supplier snapshot is preserved for Finance compatibility.
+- Panitia can read the master vendor list only when assigned to an event in the group's scope; they cannot manage Vendor records.
+- The database migration remains unapplied. Runtime availability depends on applying and testing the reviewed migration on the target Supabase database.

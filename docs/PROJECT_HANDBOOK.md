@@ -99,6 +99,18 @@ Supabase Client adalah client/query builder untuk Supabase Data API, bukan ORM d
 - Hanya melihat event tempat anggota tersebut tercatat pada \`event_members\`.
 - Workspace Panitia saat ini bersifat read-only: melihat informasi event, rundown, tugas, dan pengadaan. Jangan menjanjikan fitur edit/status tugas dari akun Panitia sebelum source berubah dan diuji.
 
+
+### Panitia membuat grup Owner sendiri (PR fitur aktif)
+
+- Panitia membuka **Pengaturan profil** dari header workspace Panitia.
+- Jika belum memiliki grup Owner, halaman menampilkan form untuk membuat satu grup milik sendiri. Setelah grup dibuat, akun menjadi Owner pada grup baru dan masuk ke dashboard Owner.
+- Keanggotaan Panitia pada grup asal tidak berubah; satu akun dapat menjadi Panitia di grup A dan Owner di grup B.
+- Login tetap mengarahkan akun yang terhubung sebagai Panitia ke workspace Panitia secara default.
+- Untuk akun yang juga memiliki grup Owner, masuk ke workspace Owner harus melalui tombol **Buka dashboard Owner** di Pengaturan profil. Cookie workspace diatur server-side; akses langsung ke `/dashboard` tanpa pilihan Owner akan kembali ke workspace Panitia.
+- Route `/onboarding` untuk akun yang sudah terhubung sebagai Panitia mengarahkan ke Pengaturan profil agar alur pembuatan grup tidak muncul sebagai perpindahan role otomatis.
+- MVP saat ini tetap membatasi satu grup Owner per akun (unique `groups.owner_id`); belum ada multi-organization switcher atau beberapa grup Owner per akun.
+- Tidak ada migration database baru untuk alur ini: memakai tabel `groups` dan Server Action `createGroup` yang sudah ada. Uji login/logout, pembuatan grup, cookie workspace, dan RLS pada Preview/Supabase test sebelum merge.
+
 ### Perbedaan anggota grup dan panitia event
 
 Contoh: Seseorang sudah terdaftar di organisasi "Makrab", tetapi belum ditambahkan ke Event 12.
@@ -125,6 +137,7 @@ Status rinci dan checklist pengujian berada di [Implementation Status](IMPLEMENT
 | Rundown | CRUD agenda/timeline kegiatan dan PIC |
 | Tugas | Kanban pekerjaan dengan empat kolom status, drag-and-drop, pilihan status alternatif, serta CRUD pekerjaan, PIC, deadline, dan prioritas |
 | Pengadaan | CRUD kebutuhan, kuantitas, estimasi/aktual, supplier, PIC, kategori, tanggal dan status; Dipesan menjadi komitmen dan Sudah dibeli otomatis membuat pengeluaran |
+| Master Vendor | **Direncanakan**: direktori vendor reusable milik grup yang dapat digunakan pada berbagai event; requirements di `VENDOR_MASTER_REQUIREMENTS.md` |
 | Keuangan | Kategori anggaran, seluruh transaksi pemasukan/pengeluaran, komitmen pembelian dari Pengadaan, dan saldo kas |
 | Ekspor | CSV susunan panitia, rundown, tugas, pengadaan, keuangan, anggota |
 | Workspace Panitia | Melihat event yang ditugaskan dan detail operasional read-only |
@@ -268,6 +281,8 @@ Jangan deploy, mengubah env production, atau mengubah domain tanpa instruksi eks
 - [Event Divisions Requirements](EVENT_DIVISIONS_REQUIREMENTS.md)
 - [Resources](RESOURCES.md)
 - [Role Owner dan Panitia](ROLE-OWNER-PANITIA.md)
+- [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md) — konsep direktori vendor reusable untuk organisasi/event
+- [Clean Code Standards](CLEAN_CODE_STANDARDS.md) — batas ukuran file dan prinsip pemecahan modul
 - [Undangan Panitia](UNDANGAN-PANITIA.md)
 - [Implementasi Rubrik UAS](IMPLEMENTASI-RUBRIK-UAS.md)
 
@@ -466,3 +481,16 @@ Pada form tambah/edit Pengadaan, berpindah jenis Pembelian, Peminjaman, atau Inv
 - Perubahan database memerlukan migration `20261128_member_account_management.sql` yang menambahkan `members.account_email` dan backfill email akun yang sudah terhubung.
 - Environment server harus memiliki `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY`; jangan pernah memakai key privileged di browser atau commit ke repository.
 - Penghapusan anggota dan akun terkait harus diperlakukan sebagai operasi sensitif dan diverifikasi saat pengujian.
+
+
+## Master Vendor — arah fitur
+
+Master Vendor direncanakan sebagai direktori vendor reusable tingkat grup/organisasi untuk berbagai jenis kebutuhan event, bukan daftar yang terikat pada satu event atau kategori vendor tertentu. Data kontak/layanan/harga indikatif disimpan sebagai master; detail penawaran, booking, PIC internal, dan harga final disimpan pada penggunaan vendor di event. Integrasi dengan Pengadaan harus menjaga alur Pengadaan → Keuangan yang sudah ada. Fitur ini belum diimplementasikan dan belum memiliki schema/migration. Lihat [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md).
+
+## Clean Code — batas ukuran file
+
+Source code mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang yang diperbolehkan 300–600 baris, dengan **batas absolut 600 baris per file**. File kecil di bawah 300 baris tetap diperbolehkan; evaluasi pemecahan sekitar 300–500 baris jika tanggung jawab mulai bercampur. Jangan menambah tanggung jawab baru pada file yang mendekati/melewati batas; pecah berdasarkan domain/tanggung jawab yang jelas.
+
+
+### Master Vendor — status implementasi
+Owner dapat membuka menu Master Vendor untuk membuat, mengedit, mengarsipkan, dan mengaktifkan kembali Vendor grup. Pada form Pengadaan, Vendor aktif dapat dipilih sebagai referensi; nama Vendor tetap disimpan pada supplier snapshot untuk kompatibilitas Finance. Fitur aplikasi sudah ditambahkan pada PR #40, tetapi migration Vendor masih draft dan belum diterapkan ke Supabase. Jangan menganggap fitur siap digunakan pada database sampai migration ditinjau dan diuji.

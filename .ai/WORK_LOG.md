@@ -333,3 +333,53 @@ Owner asked to extend the Panitia modal interaction to other management pages wh
 ## 2026-11-28 — Panitia account management
 
 Started branch `feat/member-account-management` from `main`. Updated member save action, member modal, member list, members page queries, and admin client error text. Added migration `20261128_member_account_management.sql` and documented server-only privileged key requirement. Remaining verification: inspect exact diff, run lint/build, apply migration in Supabase, test Owner create/edit/link and Panitia login, and verify account deletion behavior before merge.
+
+
+## 1 December 2026 — Panitia creates own group
+
+- Confirmed PR #38 (Panitia account management) is merged into main.
+- Created `feat/panitia-create-own-group` from main.
+- Added `Pengaturan profil` entry in Panitia header and `/panitia/pengaturan` page. Panitia without an Owner group can create their own group using existing GroupForm; account becomes Owner only in the new group while membership in the source group remains Panitia.
+- Added explicit workspace selection: login resets linked Panitia to Panitia workspace; Owner dashboard entry uses a server action that sets an HttpOnly `mem_workspace=owner` cookie; logout clears it. `requireGroup` redirects a Panitia account to `/panitia` unless Owner workspace was explicitly selected. `/onboarding` redirects linked Panitia to profile settings.
+- Updated role and product documentation in the same branch. No DB migration, production SQL, merge, or deployment.
+- Verification still pending: inspect final diff, lint/build, direct URL checks, create group, account with both Panitia and Owner access, cookie behavior, RLS, Preview, and Owner UAT.
+
+
+## 1 December 2026 — Master Vendor planning and clean code standard (same PR #39)
+
+- Owner proposed a general Vendor/Master Vendor module for vendors of any type used by events. Recommended model: reusable group-level Master Vendor directory plus event-specific vendor usage/booking details; separate master indicative prices from event final price; optional flexible categories/tags; connect vendor selection to Procurement without bypassing existing Procurement → Finance rules.
+- Added `docs/VENDOR_MASTER_REQUIREMENTS.md` with product scope, data concepts, UX, access boundaries, integration rules, and open decisions. This is documentation/requirements only; no Vendor UI/schema/migration was implemented.
+- Added `docs/CLEAN_CODE_STANDARDS.md`: target 300–500 physical lines/file, assess decomposition near 300, absolute cap 600 lines; no file may exceed 600. Split by responsibility and avoid artificial micro-files/line manipulation.
+- Updated Handbook, README, Implementation Status, Role Owner/Panitia, Project Context, Project Status. All updates remain on `feat/panitia-create-own-group` and PR #39; no separate PR.
+- No migration, production SQL/data change, merge, or deployment. Documentation only for the new Vendor feature.
+
+
+## 1 December 2026 — Clarify source-file size range
+
+- Refined wording of `docs/CLEAN_CODE_STANDARDS.md` to express the requested 300–600 permitted range and 600-line hard maximum.
+- Clarified that files below 300 lines are valid when cohesive; 300 is not a minimum to pad code. Review decomposition around 300–500 lines as responsibilities grow.
+- Applied the same clarification to README, Handbook, Role docs, AI project context, implementation status, and work log.
+
+
+## 1 December 2026 — PR #39 and Vendor design
+- Added `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md` and aligned it with existing Procurement–Finance implementation.
+- Confirmed existing Finance expense links through unique `transactions.procurement_item_id`; Procurement's `supplier` remains compatible text. Proposed future Vendor reference is nullable on Procurement; no duplicate Finance ledger.
+- Updated PR #39 description. PR #39 remains draft/open/unmerged; latest reviewed head `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+- No Vendor migration or feature code was created. No SQL applied to Supabase. No local lint/build/browser E2E or latest-head Preview verification performed.
+
+
+## 2026-12-01 — Vendor schema/RLS audit and migration draft
+- Inspected `supabase/schema.sql`, Owner/Panitia foundation migration, Procurement–Finance migration, procurement-type migration, and current Procurement/Finance Server Actions.
+- Confirmed Owner RLS pattern uses `groups.owner_id = auth.uid()`. Panitia has read-only event scope via `public.is_event_member(event_id)`.
+- Confirmed `supplier` text is consumed by existing Finance expense reference; preserved it and made `vendor_id` canonical, with a trigger snapshot on vendor selection.
+- Added `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on `feat/vendor-master-migration`. Not run against Supabase; no production DB action performed.
+- Next: review SQL and migration order/remote history, apply only with Owner approval, then implement Vendor CRUD and Procurement selector, add tests, and validate Finance idempotency.
+
+
+## 2026-12-01 — Vendor UI and Procurement integration draft
+- Added src/lib/validators/vendor.js, src/actions/vendors.js, /vendors route, and VendorManager UI for Owner create/edit/archive/reactivate.
+- Added Master Vendor navigation and optional vendor selector to Procurement form and item display.
+- Added server-side group/active validation and supplier snapshot synchronization; retained compatibility when the migration column is absent.
+- Refined Panitia SELECT RLS so assigned Panitia can read the group's master vendor list for event Procurement selection; writes remain Owner-only.
+- Updated vendor migration and docs. No Supabase migration applied. No local lint/build or automated DB/RLS tests performed.
+- Next: inspect latest branch diff, run lint/build in a repo runtime, verify preview with migration on a test DB, and add CRUD/Procurement/RLS integration tests before marking PR ready.
