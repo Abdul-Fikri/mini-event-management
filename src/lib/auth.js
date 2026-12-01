@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 export const getCurrentOwner = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -29,6 +30,15 @@ export async function requireGroup() {
     if (panitia) redirect("/panitia");
     redirect("/onboarding");
   }
+
+  // Panitia yang juga memiliki grup harus memilih workspace Owner secara eksplisit.
+  // Login default tetap ke workspace Panitia; mengetik /dashboard saja tidak mengganti workspace.
+  const panitia = await getCurrentPanitia();
+  if (panitia) {
+    const cookieStore = await cookies();
+    if (cookieStore.get("mem_workspace")?.value !== "owner") redirect("/panitia");
+  }
+
   return { owner, group };
 }
 export const getCurrentPanitia = cache(async () => {
