@@ -8,6 +8,7 @@ const SECTIONS = [
   { href: "/panitia", label: "Panitia" },
   { href: "/rundown", label: "Rundown" },
   { href: "/tugas", label: "Tugas" },
+  { href: "/vendors", label: "Vendor Event" },
   { href: "/pengadaan", label: "Pengadaan" },
   { href: "/keuangan", label: "Keuangan" },
   { href: "/ekspor", label: "Ekspor" },

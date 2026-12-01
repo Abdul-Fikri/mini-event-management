@@ -19,7 +19,7 @@ export default async function VendorsPage({ searchParams }) {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold">Master Vendor</h1>
-        <p className="mt-1 text-sm text-zinc-600">Kelola daftar Vendor grup yang dapat digunakan kembali di berbagai event.</p>
+        <p className="mt-1 text-sm text-zinc-600">Direktori informasi vendor grup yang bisa digunakan ulang di berbagai event. Harga final dan transaksi tidak dicatat di sini.</p>
       </header>
       {migrationMissing ? (
         <Alert>Master Vendor belum tersedia pada database ini. Migration Vendor harus ditinjau dan diterapkan terlebih dahulu oleh Owner sebelum fitur digunakan.</Alert>

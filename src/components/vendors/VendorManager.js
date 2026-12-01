@@ -16,7 +16,7 @@ const FIELDS = [
   ["website", "Website"],
   ["address", "Alamat"],
   ["service_area", "Area layanan"],
-  ["indicative_price_note", "Catatan kisaran harga"],
+  ["indicative_price_note", "Catatan harga referensi (bukan transaksi)"],
 ];
 
 function VendorForm({ vendor, onCancel }) {
@@ -55,7 +55,7 @@ export default function VendorManager({ vendors }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-slate-900">{showCreate ? "Tambah Vendor" : editing ? "Edit Vendor" : "Master Vendor"}</h2>
-            <p className="mt-1 text-sm text-slate-600">Direktori reusable untuk Vendor dan layanan grup.</p>
+            <p className="mt-1 text-sm text-slate-600">Simpan informasi vendor grup. Untuk menggunakannya di event, tambahkan vendor dari menu Vendor Event.</p>
           </div>
           {!showCreate && !editing ? <Button type="button" onClick={() => setShowCreate(true)}>Tambah Vendor</Button> : null}
         </div>
@@ -94,7 +94,7 @@ export default function VendorManager({ vendors }) {
               </div>
             </div>
           </article>
-        )) : <div className="management-panel p-8 text-center text-sm text-slate-500">Belum ada Vendor. Tambahkan Vendor pertama untuk mulai membangun direktori grup.</div>}
+        )) : <div className="management-panel p-8 text-center text-sm text-slate-500">Belum ada Vendor di direktori grup. Tambahkan informasi Vendor di sini, lalu hubungkan ke event melalui menu Vendor Event. Harga final dan transaksi dicatat di Pengadaan dan Keuangan.</div>}
       </section>
     </div>
   );

@@ -202,3 +202,15 @@ The migration is still unapplied. Before the column exists, Procurement omits ve
 Code review found that editing a Master Vendor name would otherwise leave the existing `procurement_items.supplier` snapshot stale, even though the Procurement UI displays the current name through `vendor_id`. The Vendor migration draft now adds an `after update of name` trigger to update supplier snapshots for linked Procurement items. The existing Finance synchronization trigger listens to supplier updates and upserts the same unique `transactions.procurement_item_id` expense, so this path should update the existing linked expense rather than create a second one.
 
 This behavior is implemented in the migration draft only and has **not been tested against Supabase**. Confirm the intended historical naming policy and verify trigger/RLS behavior in a test database before applying.
+
+
+## 12. Event Vendor association — implementation update (1 December 2026)
+
+Implemented in branch `feat/event-vendor-management` and applied as Supabase migrations `event_vendor_associations` and `event_vendor_policy_hardening`:
+
+- Added `public.event_vendors` to link a group Master Vendor to a specific event, with event-specific service description, booking progress, and active/archived association status.
+- Existing Procurement items with a `vendor_id` are backfilled into the association table, so historical vendor usage appears in Vendor Event.
+- Event Vendor is an event-level relationship/management view. It does not store purchase prices or create Finance transactions.
+- Procurement now validates that a selected Master Vendor is connected to the current event. Existing Procurement → Finance integration remains the source of linked expenses through `procurement_item_id`.
+- The Event Vendor page summarizes Procurement items and linked Finance expense amounts for each vendor; these values are read-only summaries.
+- Master Vendor page microcopy explicitly distinguishes reusable vendor information from event-specific pricing and transactions.
