@@ -206,7 +206,7 @@ This behavior is implemented in the migration draft only and has **not been test
 
 ## 12. Event Vendor association — implementation update (1 December 2026)
 
-Implemented in branch `feat/event-vendor-management` and applied as Supabase migration `event_vendor_associations`:
+Implemented in branch `feat/event-vendor-management` and applied as Supabase migrations `event_vendor_associations` and `event_vendor_policy_hardening`:
 
 - Added `public.event_vendors` to link a group Master Vendor to a specific event, with event-specific service description, booking progress, and active/archived association status.
 - Existing Procurement items with a `vendor_id` are backfilled into the association table, so historical vendor usage appears in Vendor Event.
