@@ -490,3 +490,7 @@ Master Vendor direncanakan sebagai direktori vendor reusable tingkat grup/organi
 ## Clean Code — batas ukuran file
 
 Source code mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang yang diperbolehkan 300–600 baris, dengan **batas absolut 600 baris per file**. File kecil di bawah 300 baris tetap diperbolehkan; evaluasi pemecahan sekitar 300–500 baris jika tanggung jawab mulai bercampur. Jangan menambah tanggung jawab baru pada file yang mendekati/melewati batas; pecah berdasarkan domain/tanggung jawab yang jelas.
+
+
+### Master Vendor — status implementasi
+Owner dapat membuka menu Master Vendor untuk membuat, mengedit, mengarsipkan, dan mengaktifkan kembali Vendor grup. Pada form Pengadaan, Vendor aktif dapat dipilih sebagai referensi; nama Vendor tetap disimpan pada supplier snapshot untuk kompatibilitas Finance. Fitur aplikasi sudah ditambahkan pada PR #40, tetapi migration Vendor masih draft dan belum diterapkan ke Supabase. Jangan menganggap fitur siap digunakan pada database sampai migration ditinjau dan diuji.
