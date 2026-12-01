@@ -94,7 +94,7 @@ export async function deleteTransaction(formData) {
   if (!eventId || !transactionId) return;
   const returnPath = getEventReturnPath(eventId, formData);
   const supabase = await createClient();
-  const { data: transaction } = await supabase.from("transactions").select("procurement_item_id").eq("id", transactionId).eq("event_id", eventId).eq("group_id", group.id).maybeSingle();
+  const { data: transaction } = await supabase.from("transactions").select("procurement_item_id,sponsor_receipt_id").eq("id", transactionId).eq("event_id", eventId).eq("group_id", group.id).maybeSingle();
   if (transaction?.procurement_item_id) redirect(`${returnPath}?finance_error=procurement_managed`);
   if (transaction?.sponsor_receipt_id) redirect(`${returnPath}?finance_error=sponsor_managed`);
   const { error } = await supabase.from("transactions").delete().eq("id", transactionId).eq("event_id", eventId).eq("group_id", group.id);
