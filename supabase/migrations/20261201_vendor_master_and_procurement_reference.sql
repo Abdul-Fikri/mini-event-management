@@ -52,8 +52,10 @@ declare
   vendor_status text;
 begin
   if new.vendor_id is null then return new; end if;
-  if tg_op = 'UPDATE' and new.vendor_id is not distinct from old.vendor_id then
-    return new;
+  if tg_op = 'UPDATE' then
+    if new.vendor_id is not distinct from old.vendor_id then
+      return new;
+    end if;
   end if;
 
   select v.name, v.status into vendor_name, vendor_status
