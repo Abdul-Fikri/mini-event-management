@@ -247,3 +247,10 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Implemented profile-settings entry, own-group creation UI, explicit Owner workspace switch, default Panitia workspace at login, workspace cookie cleanup on logout, and `/onboarding` redirect for linked Panitia.
 - No database migration, production SQL, merge, or deployment performed.
 - Local lint/build/browser E2E and Preview/Supabase UAT are not run yet. Review exact branch head and test access guards before merge.
+
+
+## 1 December 2026 — Product and engineering documentation additions
+
+- Added `docs/VENDOR_MASTER_REQUIREMENTS.md`: reusable group-level Master Vendor for any vendor type, separating master details from event-specific booking and pricing; future Procurement integration must preserve Finance sync behavior. Not implemented; no DB migration.
+- Added `docs/CLEAN_CODE_STANDARDS.md`: 300–500 lines target, review decomposition around 300, strict 600-line maximum per maintained file.
+- Updated Handbook, README, Implementation Status, Role Owner/Panitia, and AI project context. These docs are being committed to the existing PR #39 branch; no separate PR or feature implementation.
