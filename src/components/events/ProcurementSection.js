@@ -16,7 +16,7 @@ const statusLabel = { not_started: "Belum dimulai", requested: "Diminta", ordere
 const procurementTypeLabel = { purchase: "Pembelian", borrow: "Peminjaman", inventory: "Inventaris" };
 const dateFmt = (value) => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(value + "T00:00:00")) : "—";
 
-export default function ProcurementSection({ eventId, items, members, categories, vendors = [], linkedProcurementIds = [], procurementError = "", standalone = false }) {
+export default function ProcurementSection({ eventId, items, members, categories, vendors = [], sponsorContributions = [], linkedProcurementIds = [], procurementError = "", standalone = false }) {
   const [page, setPage] = useState(1);
   const [activeItem, setActiveItem] = useState(null);
   const memberById = new Map(members.map((member) => [member.id, member]));
@@ -151,7 +151,7 @@ export default function ProcurementSection({ eventId, items, members, categories
         title={activeItem?.mode === "edit" ? "Edit kebutuhan pengadaan" : "Tambah kebutuhan pengadaan"}
         description={activeItem?.mode === "edit" ? "Perbarui kebutuhan, jenis pengadaan, progres, dan detailnya." : "Catat kebutuhan event, jenis pengadaan, dan penanggung jawabnya."}
       >
-        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} vendors={vendors} item={activeItem.item ?? null} returnTo={returnTo} /> : null}
+        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} vendors={vendors} sponsorContributions={sponsorContributions} item={activeItem.item ?? null} returnTo={returnTo} /> : null}
       </Modal>
     </section>
   );
