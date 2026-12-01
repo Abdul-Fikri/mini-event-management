@@ -184,7 +184,7 @@ The schema audit confirmed the existing Owner RLS pattern (`groups.owner_id = au
 - Creates `public.vendors` as group-owned reusable master data.
 - Adds nullable `procurement_items.vendor_id` with a composite `(vendor_id, group_id)` FK.
 - Keeps `supplier` as a compatibility snapshot and syncs it when an active vendor is selected.
-- Restricts Owner CRUD to their group; Panitia can read only a vendor already linked to Procurement in their assigned event.
+- Restricts Owner CRUD to their group; Panitia assigned to an event in that group can read the group's master vendor list to select a vendor. Panitia cannot manage master records.
 - Preserves the existing Finance linkage and does not create a separate vendor-payment ledger.
 
 The migration is **not applied** to Supabase. The Vendor feature is not runtime-complete: UI, Server Actions, validators, Procurement selection, and automated tests remain. Before migration application, reconcile remote migration history/schema and review the SQL with the Owner.
