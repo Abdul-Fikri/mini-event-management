@@ -1,6 +1,6 @@
 # Master Vendor — Product Requirements
 
-Status: **konsep/requirements; belum diimplementasikan**. Dokumen ini menetapkan arah fitur agar dapat direncanakan dan direview sebelum perubahan schema atau UI. Seluruh keputusan desain di bawah merupakan rancangan awal; belum ada tabel, migration, UI, Server Action, atau policy RLS Vendor yang disetujui/diterapkan.
+Status: **requirements + migration draft; belum runtime diimplementasikan dan belum diterapkan ke Supabase**. Dokumen ini menetapkan arah fitur agar dapat direncanakan dan direview sebelum perubahan schema atau UI. Seluruh keputusan desain di bawah merupakan rancangan awal; belum ada tabel, migration, UI, Server Action, atau policy RLS Vendor yang disetujui/diterapkan.
 
 ## Tujuan
 
@@ -90,3 +90,11 @@ Sebelum implementasi, tentukan:
 6. Apakah booking vendor akan menjadi modul event terpisah atau cukup relasi dengan Pengadaan pada fase pertama.
 
 Tidak ada perubahan database atau implementasi fitur Vendor dalam PR ini; ini adalah dokumentasi arah produk untuk fase berikutnya.
+
+
+## Implementation status update (1 December 2026)
+A draft schema migration has been added at `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` on branch `feat/vendor-master-migration`. It introduces the group-scoped master and nullable Procurement reference with RLS. It is not applied to Supabase and does not implement the Vendor UI or Server Actions. Review `docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md` for the schema audit and current draft details.
+
+
+## Status update — 1 December 2026
+Owner CRUD/archive UI and the Procurement vendor selector are now present on the stacked PR #40. The implementation keeps the legacy supplier snapshot and existing Finance linkage. The Vendor SQL migration remains a draft and is not applied to Supabase; lint/build, database integration, and RLS tests remain pending.

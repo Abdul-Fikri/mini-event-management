@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   UsersRound,
+  Store,
   Settings2,
 } from "lucide-react";
 import { useAppUI } from "@/components/layout/AppUIContext";
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/events", label: "Event", icon: CalendarDays },
   { href: "/members", label: "Anggota panitia", icon: UsersRound },
+  { href: "/vendors", label: "Master Vendor", icon: Store },
   { href: "/settings", label: "Pengaturan grup", icon: Settings2 },
 ];
 

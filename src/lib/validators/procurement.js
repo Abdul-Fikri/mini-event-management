@@ -15,6 +15,7 @@ export const procurementSchema=z.object({
  est_unit_price:optionalMoney,
  actual_unit_price:optionalMoney,
  category_id:uuidOrEmpty,
+ vendor_id:uuidOrEmpty,
  purchased_date:optionalDate("Tanggal pembelian"),
  expected_return_date:optionalDate("Tanggal rencana pengembalian"),
  pic_member_id:z.union([z.string().uuid("PIC tidak valid."),z.literal("")]).transform(v=>v||null),
@@ -23,4 +24,4 @@ export const procurementSchema=z.object({
  notes:optionalText(1000,"Catatan")
 });
 
-export const procurementFields=["name","specification","quantity","unit","procurement_type","est_unit_price","actual_unit_price","category_id","purchased_date","expected_return_date","pic_member_id","status","supplier","notes"];
+export const procurementFields=["name","specification","quantity","unit","procurement_type","est_unit_price","actual_unit_price","category_id","vendor_id","purchased_date","expected_return_date","pic_member_id","status","supplier","notes"];

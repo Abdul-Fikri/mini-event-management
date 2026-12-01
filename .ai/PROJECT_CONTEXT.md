@@ -1,6 +1,6 @@
 # Project Context — Mini Event Management System
 
-Last reviewed: 26 November 2026
+Last reviewed: 1 December 2026
 
 Repository: https://github.com/Abdul-Fikri/mini-event-management
 Production URL reported by owner: https://mini-event-management-gules.vercel.app
@@ -325,3 +325,18 @@ All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: allowed
 - Use the group-scoped Master Vendor directory; attach a nullable stable vendor reference to existing Procurement items when implementation begins. Keep the existing `supplier` text field for compatibility.
 - Do not create a separate vendor payment ledger or duplicate Finance transaction. Trace Finance expense through the existing unique `transactions.procurement_item_id` link.
 - PR #39 is open/draft and must not be treated as merged or deployed. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
+
+
+## Vendor Master — migration draft (1 December 2026)
+- Schema/RLS audit confirms `groups.owner_id` is the Owner boundary; `procurement_items` already has group/event composite integrity and `supplier` is free text (max 120 chars).
+- Draft migration `supabase/migrations/20261201_vendor_master_and_procurement_reference.sql` creates group-owned `vendors`, nullable `procurement_items.vendor_id`, composite group FK, and archive status. Existing `supplier` remains a snapshot for compatibility with Procurement and the Finance trigger.
+- Vendor access policy: Owner CRUD only within owned group; Panitia assigned to an event in the group may read the group's vendor list for event Procurement selection; writes remain Owner-only. DB FK rejects cross-group vendor references.
+- This is a draft migration in branch `feat/vendor-master-migration`; not applied to Supabase. No Vendor UI or Server Actions have been implemented. Finance continues to trace through `transactions.procurement_item_id` → Procurement item → Vendor.
+
+
+## Vendor Master — runtime implementation draft (1 December 2026)
+- Added Owner-facing /vendors page with create/edit, active/archive toggling, group-scoped Server Actions, and Zod validation. Navigation includes Master Vendor.
+- Integrated optional Master Vendor selection into Procurement form/list and validated vendor belongs to Owner group and is active. Procurement keeps supplier snapshot; selected vendor name is synchronized into it.
+- Procurement code checks whether procurement_items.vendor_id exists and preserves legacy saves when the Vendor migration has not yet been applied. Vendor pages show a migration-needed notice when the table is absent.
+- RLS draft permits a Panitia assigned to an event in a group to read that group's master vendors for selection; writes remain Owner-only. Cross-group composite FK remains the database boundary.
+- Code and migration are on stacked PR #40, based on PR #39. SQL has not been applied to Supabase; no runtime database test/lint/build has been run yet.

@@ -15,6 +15,7 @@ export default function ProcurementForm({
   eventId,
   members,
   categories,
+  vendors = [],
   item = null,
   returnTo = `/events/${eventId}/pengadaan`,
 }) {
@@ -25,6 +26,7 @@ export default function ProcurementForm({
   const value = (key) => state.values?.[key] ?? item?.[key] ?? "";
   const [type, setType] = useState(value("procurement_type") || "purchase");
   const [status, setStatus] = useState(value("status") || "not_started");
+  const [vendorId, setVendorId] = useState(value("vendor_id") || "");
   const isPurchase = type === "purchase";
   const isBorrow = type === "borrow";
   const statusOptions = isPurchase
@@ -62,6 +64,7 @@ export default function ProcurementForm({
     if (!submitted || Object.keys(submitted).length === 0) return;
     if (submitted.procurement_type) setType(submitted.procurement_type);
     if (submitted.status) setStatus(submitted.status);
+    if (submitted.vendor_id !== undefined) setVendorId(submitted.vendor_id || "");
   }, [state.values]);
 
   // TextField and MoneyField use defaultValue. Changing this key after an
@@ -288,13 +291,31 @@ export default function ProcurementForm({
         </div>
       </div>
 
-      <TextField
-        id={"proc-supplier-" + (item?.id ?? "new")}
-        name="supplier"
-        label={supplierLabel}
-        defaultValue={value("supplier")}
-        error={state.errors?.supplier}
-      />
+      <div>
+        <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Master Vendor (opsional)</label>
+        <select
+          id={"proc-vendor-" + (item?.id ?? "new")}
+          name="vendor_id"
+          value={vendorId}
+          onChange={(event) => setVendorId(event.target.value)}
+          className={selectClass}
+        >
+          <option value="">Tidak menggunakan Master Vendor</option>
+          {vendors.map((vendor) => <option key={vendor.id} value={vendor.id} disabled={vendor.status === "archived" && vendor.id !== item?.vendor_id}>{vendor.name}{vendor.status === "archived" ? " (diarsipkan)" : ""}</option>)}
+        </select>
+        {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
+        {vendorId ? (
+          <p className="mt-1 text-xs text-slate-500">Nama Supplier akan mengikuti Master Vendor yang dipilih.</p>
+        ) : (
+          <TextField
+            id={"proc-supplier-" + (item?.id ?? "new")}
+            name="supplier"
+            label={supplierLabel}
+            defaultValue={value("supplier")}
+            error={state.errors?.supplier}
+          />
+        )}
+      </div>
       <TextField
         id={"proc-notes-" + (item?.id ?? "new")}
         name="notes"

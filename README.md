@@ -96,3 +96,7 @@ Vercel digunakan untuk deployment. Pemilik project mengelola deployment dan envi
 ## Code size standard
 
 Source-code files must stay within 300–600 lines; 600 is a strict maximum, not a target. Prefer focused smaller files and review decomposition around 300–500 lines. See [Clean Code Standards](docs/CLEAN_CODE_STANDARDS.md).
+
+
+### Master Vendor
+Master Vendor kini sedang diimplementasikan pada PR #40: halaman Owner untuk CRUD/archive Vendor dan pilihan Vendor pada Pengadaan. Fitur memerlukan migration `20261201_vendor_master_and_procurement_reference.sql`, yang masih draft dan belum diterapkan ke Supabase. Lihat [Vendor Requirements](docs/VENDOR_MASTER_REQUIREMENTS.md) dan [Vendor Flow/Data Design](docs/VENDOR_MANAGEMENT_FLOW_AND_DATA_DESIGN.md).

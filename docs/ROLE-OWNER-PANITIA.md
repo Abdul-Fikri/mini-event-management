@@ -96,3 +96,10 @@ Keanggotaan grup dan keanggotaan event adalah dua hal berbeda.
 Owner direncanakan dapat mengelola direktori Master Vendor reusable pada tingkat grup untuk berbagai jenis vendor/layanan, lalu memilihnya saat vendor digunakan pada event. Informasi booking, PIC internal, dan harga final tetap event-specific. Ini masih requirements/planning, belum fitur aktif. Detail: [Master Vendor Requirements](VENDOR_MASTER_REQUIREMENTS.md).
 
 Engineering files mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang 300–600 baris per file source code dengan batas absolut 600; file lebih kecil tetap valid dan pemecahan dievaluasi sekitar 300–500 baris.
+
+
+## Master Vendor — update status (1 December 2026)
+- Owner-facing Master Vendor page and CRUD/archive actions have been added on PR #40.
+- Owner can select an active Master Vendor on Procurement. The existing supplier snapshot is preserved for Finance compatibility.
+- Panitia can read the master vendor list only when assigned to an event in the group's scope; they cannot manage Vendor records.
+- The database migration remains unapplied. Runtime availability depends on applying and testing the reviewed migration on the target Supabase database.

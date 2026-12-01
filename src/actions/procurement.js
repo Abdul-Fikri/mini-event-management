@@ -59,8 +59,10 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   const {data:category}=await supabase.from("budget_categories").select("id").eq("id",parsed.data.category_id).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
   if(!category)return {...empty,message:"Kategori anggaran tidak valid untuk event ini.",errors:{category_id:"Pilih kategori dari event ini."},values};
  }
+ let selectedVendor=null;
 
  let existingItem=null;
+ let existingVendorId=null;
  let hasLinkedExpense=false;
  if(itemId){
   const {data,error:existingError}=await supabase.from("procurement_items").select("id,status,purchased_date,actual_unit_price,procurement_type,returned_at").eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
@@ -70,6 +72,8 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   }
   if(!data)return {...empty,message:"Data pengadaan tidak ditemukan.",values};
   existingItem=data;
+  const {data:vendorRef,error:vendorRefError}=await supabase.from("procurement_items").select("vendor_id").eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
+  if(!vendorRefError)existingVendorId=vendorRef?.vendor_id??null;
   const {data:linked,error:linkedError}=await supabase.from("transactions").select("id").eq("procurement_item_id",itemId).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
   if(linkedError)return {...empty,message:"Gagal memeriksa hubungan transaksi pengadaan. Pastikan migration integrasi Pengadaan–Keuangan sudah diterapkan.",values};
   hasLinkedExpense=Boolean(linked);
@@ -84,14 +88,28 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   }
  }
 
+ if(parsed.data.vendor_id){
+  const {data:vendor,error:vendorError}=await supabase.from("vendors").select("id,name,status").eq("id",parsed.data.vendor_id).eq("group_id",group.id).maybeSingle();
+  if(vendorError||!vendor)return {...empty,message:"Vendor tidak ditemukan pada grup ini.",errors:{vendor_id:"Pilih Vendor dari Master Vendor grup."},values};
+  if(vendor.status!=="active"&&parsed.data.vendor_id!==existingVendorId)return {...empty,message:"Vendor arsip tidak dapat dipilih untuk pengadaan baru.",errors:{vendor_id:"Pilih Vendor yang aktif."},values};
+  selectedVendor=vendor;
+ }
+
  const expenseError=validateTypeAndExpense(parsed.data,hasLinkedExpense,values);
  if(expenseError)return expenseError;
+
+ const {error:vendorColumnError}=await supabase.from("procurement_items").select("vendor_id").limit(1);
+ const hasVendorColumn=!vendorColumnError;
+ if(!hasVendorColumn&&parsed.data.vendor_id){
+  return {...empty,message:"Master Vendor belum tersedia pada database. Terapkan migration Vendor terlebih dahulu.",errors:{vendor_id:"Migration Master Vendor belum diterapkan."},values};
+ }
 
  const isPurchase=parsed.data.procurement_type==="purchase";
  const isBorrow=parsed.data.procurement_type==="borrow";
  const transitioningToPurchased=isPurchase&&purchasedStatuses.has(parsed.data.status)&&(!existingItem||!purchasedStatuses.has(existingItem.status)||existingItem.procurement_type!=="purchase");
  const payload={
   ...parsed.data,
+  supplier:selectedVendor?.name??parsed.data.supplier,
   est_unit_price:isPurchase?parsed.data.est_unit_price:null,
   actual_unit_price:isPurchase?parsed.data.actual_unit_price:null,
   category_id:isPurchase?parsed.data.category_id:null,
@@ -101,6 +119,7 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
   group_id:group.id,
   event_id:eventId
  };
+ if(!hasVendorColumn)delete payload.vendor_id;
  const query=itemId
   ?supabase.from("procurement_items").update(payload).eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).select("id").maybeSingle()
   :supabase.from("procurement_items").insert(payload).select("id").single();
