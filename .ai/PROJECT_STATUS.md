@@ -239,3 +239,11 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Member list displays linked account email/status instead of invitation CTA.
 - Added migration `20261128_member_account_management.sql` for `members.account_email` and backfill.
 - Not yet verified locally or in Vercel Preview; Supabase migration is required before testing/deployment.
+
+
+## 1 December 2026 — Panitia own group workspace
+
+- Branch `feat/panitia-create-own-group` created from current main.
+- Implemented profile-settings entry, own-group creation UI, explicit Owner workspace switch, default Panitia workspace at login, workspace cookie cleanup on logout, and `/onboarding` redirect for linked Panitia.
+- No database migration, production SQL, merge, or deployment performed.
+- Local lint/build/browser E2E and Preview/Supabase UAT are not run yet. Review exact branch head and test access guards before merge.
