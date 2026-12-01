@@ -318,3 +318,10 @@ Owner wants an event vendor-management/master-vendor capability for vendor types
 ## Mandatory clean code file-size standard (1 Dec 2026)
 
 All maintained project files must follow `docs/CLEAN_CODE_STANDARDS.md`: allowed range 300–600 physical lines for source files, review splitting around 300–500 when responsibilities grow, and absolute maximum 600 lines/file; smaller focused files remain valid. Never exceed 600. Split by cohesive responsibility; avoid artificial micro-files or line-count manipulation. Check touched files in PR review and update docs when architecture changes.
+
+
+## Vendor planning status — 1 December 2026
+- Master Vendor remains design-only; no Vendor schema/migration, UI, Server Action, or RLS has been implemented.
+- Use the group-scoped Master Vendor directory; attach a nullable stable vendor reference to existing Procurement items when implementation begins. Keep the existing `supplier` text field for compatibility.
+- Do not create a separate vendor payment ledger or duplicate Finance transaction. Trace Finance expense through the existing unique `transactions.procurement_item_id` link.
+- PR #39 is open/draft and must not be treated as merged or deployed. Latest reviewed head: `907231ba66dd0bdcd599200d6f63a0bb9e7f2f3a`.
