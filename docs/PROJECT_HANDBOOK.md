@@ -139,7 +139,7 @@ Status rinci dan checklist pengujian berada di [Implementation Status](IMPLEMENT
 | Pengadaan | CRUD kebutuhan, kuantitas, estimasi/aktual, supplier, PIC, kategori, tanggal dan status; Dipesan menjadi komitmen dan Sudah dibeli otomatis membuat pengeluaran |
 | Master Vendor | **Direncanakan**: direktori vendor reusable milik grup yang dapat digunakan pada berbagai event; requirements di `VENDOR_MASTER_REQUIREMENTS.md` |
 | Keuangan | Kategori anggaran, seluruh transaksi pemasukan/pengeluaran, komitmen pembelian dari Pengadaan, dan saldo kas |
-| Ekspor | CSV susunan panitia, rundown, tugas, pengadaan, keuangan, anggota |
+| Ekspor | XLSX susunan panitia dan anggota dengan Excel Table berheader biru, baris bergantian, filter, freeze header, serta border sel; CSV rundown, tugas, pengadaan, dan keuangan |
 | Workspace Panitia | Melihat event yang ditugaskan dan detail operasional read-only |
 | Pengaturan | Profil grup dan logo |
 
@@ -154,7 +154,7 @@ Seluruh route aktif berada di \`src/app/\`.
 - \`src/app/(auth)/layout.js\`: layout autentikasi.
 - \`src/app/(panitia)/panitia/\`: workspace Panitia.
 - \`src/app/(public)/contoh-event/\`: katalog publik.
-- \`src/app/api/\`: Route Handlers, termasuk ekspor CSV.
+- \`src/app/api/\`: Route Handlers, termasuk ekspor XLSX dan CSV.
 - \`src/app/(app)/events/[id]/\`: dynamic route detail event dan nested section.
 
 ### Server dan Client Components
@@ -215,7 +215,7 @@ Jangan menuliskan nilainya ke dokumentasi, source, issue, screenshot, atau chat.
 - RLS Supabase adalah lapisan pertahanan database. Jangan menonaktifkan RLS untuk memperbaiki error aplikasi.
 - Jangan menganggap Proxy sebagai pengganti otorisasi server/RLS.
 - Jangan mengirim token invitation mentah atau secret ke log.
-- Export CSV harus tetap melalui autentikasi dan scope grup/event.
+- Export data harus tetap melalui autentikasi dan scope grup/event; file susunan panitia dan anggota menggunakan XLSX, sedangkan rundown, tugas, pengadaan, dan keuangan tetap CSV.
 
 ## 8. Database dan relasi inti
 
@@ -267,7 +267,7 @@ Jangan deploy, mengubah env production, atau mengubah domain tanpa instruksi eks
 ## 11. Batasan dan keputusan yang diketahui
 
 1. Workspace Panitia read-only pada source yang diperiksa.
-2. Export CSV tipe \`members\` mengambil semua anggota grup, bukan hanya anggota yang terdaftar pada event. Jangan ubah tanpa keputusan produk.
+2. Export XLSX tipe \`members\` mengambil semua anggota grup, bukan hanya anggota yang terdaftar pada event. Export XLSX \`committee\` hanya mengambil penugasan pada event aktif. Jangan ubah scope tersebut tanpa keputusan produk.
 3. Fitur yang ditemukan di source belum otomatis berarti lulus E2E test.
 4. Dashboard pernah mencapai Performance 96 dan halaman event/Panitia pernah menunjukkan Performance 91. Pengujian Vercel terbaru dilaporkan mendapat Performance 82; route dan kondisi pengujian terbaru belum dicatat. Angka Lighthouse dapat berubah menurut device, cache, ekstensi browser, dan kondisi jaringan.
 5. Lighthouse menunjukkan bfcache tidak tersedia pada halaman privat karena \`Cache-Control: no-store\`; jangan melemahkan kebijakan cache privat hanya demi skor.

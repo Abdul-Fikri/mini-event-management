@@ -20,7 +20,7 @@ Source reviewed: `main` after PR #32 merge (commit `905677f977233e7b7784a20081ff
 | Tasks | Four-status Kanban with drag-and-drop, alternative status selector, and create/update/delete; full list and five-record pagination at dedicated all-tasks view | Assignee restricted to current event roster; optional deadline accepts past, current, or future dates on create/update |
 | Procurement | Create/update/delete procurement items; five-record pagination and dedicated all-items view; assign budget category; separate requested/ordered/purchased/ready states | PIC restricted to current event roster; ordered items become budget commitments; purchased/ready items automatically create or update one linked finance expense |
 | Finance | Budget categories, manual income/expense transactions, procurement-linked expenses, and ordered-item commitments | Linked procurement expenses are managed from Procurement; manual finance transactions remain editable; historical transaction dates remain allowed. The main Finance page places the manual transaction action above the transaction records. |
-| CSV export | Committee, schedule, tasks, procurement, finance, members | \`members\` export is group-wide |
+| Event export | Committee and members as styled XLSX; schedule, tasks, procurement, finance as CSV | Members export is group-wide; committee export is scoped to the selected event |
 | Invitations | Create email-bound token and claim through RPC | Requires migration and correct email |
 | Panitia workspace | List assigned events and read event/rundown/tasks/procurement | Read-only in current UI |
 | Group logo | Upload/remove through Owner-authorized Server Actions and server-only Supabase admin client | Max 2 MB; JPG/PNG/WebP; Owner verified with \`requireGroup()\`; metadata update uses Owner session client. Owner confirms upload now succeeds after PR #16. Re-test removal separately. |
@@ -117,7 +117,7 @@ Confirm PR state on GitHub before assuming any later work is merged/deployed.
 ## 7. Known limitations / decisions
 
 1. Panitia workspace is read-only in the current UI; no Panitia task-status mutation was found.
-2. CSV export type \`members\` queries all group members, not only event-assigned members. Product intent must be confirmed before changing.
+2. XLSX export type \`members\` queries all group members, not only event-assigned members; committee XLSX queries only the selected event's assignments. Confirm product intent before changing.
 3. Removing a person from \`event_members\` while that person is assigned to existing rundown/tasks/procurement deserves a product/data-integrity decision. Do not silently delete or reassign related work.
 4. Migration production status must be checked in the target Supabase project's migration history/schema. Repository files alone are not proof.
 5. No Prisma/Drizzle ORM or Supabase CLI project configuration was found in \`package.json\`/repository tree reviewed.
