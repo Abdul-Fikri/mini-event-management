@@ -563,11 +563,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Finance category and recorder relations use the exact Supabase FKs `transactions_category_id_event_id_fkey` and `transactions_recorded_by_group_id_fkey`; null values have safe display fallbacks.
 - The merged finance workbook initially contained transaction detail only. User feedback requested totals and budget context, so the finance summary is being added in a follow-up change.
 
-## 2 December 2026 — Finance export summary (follow-up PR)
+## 2 December 2026 — Finance export template alignment (PR #53)
 
 - Add two worksheets: `Ringkasan` and `Riwayat Transaksi`.
 - Summary metrics: event target budget, total category budget, total income, actual expenses, ordered purchase-type procurement commitment (estimated unit price × quantity; borrowing and inventory are excluded), remaining category budget after actual expense and commitment, cash balance (income − expense), and transaction count.
 - Include category-level budget, actual expense, commitment, and remaining amount. Uncategorized actuals/commitments remain included in overall totals and are shown separately when present.
 - Use event/group-scoped data from transactions, budget categories, and procurement; procurement-generated finance transactions are not double-counted.
-- Workbook layout and styling are now being matched to the user-provided `panggung-transaksi-keuangan-rapi.xlsx` reference (same `Ringkasan` row structure, `Riwayat Transaksi` column order/widths, navy header, grey cell borders, and native numeric currency/date cells). Do not independently redesign this workbook.
-- Route syntax has been checked. Build/lint, real download, and Excel/LibreOffice open/recovery validation remain pending.
+- Workbook layout and styling are matched in code to the user-provided `panggung-transaksi-keuangan-rapi.xlsx` reference (same `Ringkasan` row structure, `Riwayat Transaksi` column order/widths, navy header, grey cell borders, alternating fills, and native numeric currency/date cells). Do not independently redesign this workbook.
+- PR #52 was merged before the final template alignment was committed; PR #53 contains the follow-up alignment.
+- Route syntax and style XML tag structure have been checked. Build/lint, real download, and Excel/LibreOffice open/recovery validation remain pending.
