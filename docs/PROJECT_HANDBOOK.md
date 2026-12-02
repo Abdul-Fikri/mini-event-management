@@ -154,7 +154,7 @@ Seluruh route aktif berada di \`src/app/\`.
 - \`src/app/(auth)/layout.js\`: layout autentikasi.
 - \`src/app/(panitia)/panitia/\`: workspace Panitia.
 - \`src/app/(public)/contoh-event/\`: katalog publik.
-- \`src/app/api/\`: Route Handlers, termasuk ekspor CSV.
+- \`src/app/api/\`: Route Handlers, termasuk ekspor XLSX dan CSV.
 - \`src/app/(app)/events/[id]/\`: dynamic route detail event dan nested section.
 
 ### Server dan Client Components
