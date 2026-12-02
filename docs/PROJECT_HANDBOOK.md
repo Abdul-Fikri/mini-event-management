@@ -139,7 +139,7 @@ Status rinci dan checklist pengujian berada di [Implementation Status](IMPLEMENT
 | Pengadaan | CRUD kebutuhan, kuantitas, estimasi/aktual, supplier, PIC, kategori, tanggal dan status; Dipesan menjadi komitmen dan Sudah dibeli otomatis membuat pengeluaran |
 | Master Vendor | **Direncanakan**: direktori vendor reusable milik grup yang dapat digunakan pada berbagai event; requirements di `VENDOR_MASTER_REQUIREMENTS.md` |
 | Keuangan | Kategori anggaran, seluruh transaksi pemasukan/pengeluaran, komitmen pembelian dari Pengadaan, dan saldo kas |
-| Ekspor | XLSX rundown, susunan panitia, dan anggota dengan Excel Table berheader biru, baris bergantian, filter, freeze header, serta border sel; CSV tugas, pengadaan, dan keuangan |
+| Ekspor | XLSX rundown, susunan panitia, anggota, dan daftar tugas dengan Excel Table berheader biru, baris bergantian, filter, freeze header, serta border sel; CSV pengadaan dan keuangan |
 | Workspace Panitia | Melihat event yang ditugaskan dan detail operasional read-only |
 | Pengaturan | Profil grup dan logo |
 
@@ -215,7 +215,17 @@ Jangan menuliskan nilainya ke dokumentasi, source, issue, screenshot, atau chat.
 - RLS Supabase adalah lapisan pertahanan database. Jangan menonaktifkan RLS untuk memperbaiki error aplikasi.
 - Jangan menganggap Proxy sebagai pengganti otorisasi server/RLS.
 - Jangan mengirim token invitation mentah atau secret ke log.
-- Export data harus tetap melalui autentikasi dan scope grup/event; file rundown, susunan panitia, dan anggota menggunakan XLSX, sedangkan tugas, pengadaan, dan keuangan tetap CSV.
+- Export data harus tetap melalui autentikasi dan scope grup/event; file rundown, susunan panitia, anggota, dan tugas menggunakan XLSX, sedangkan pengadaan dan keuangan tetap CSV.
+
+
+### Export format and relationship safety
+
+- Export pada halaman Ekspor menggunakan XLSX untuk anggota, susunan panitia, rundown, dan daftar tugas. Pengadaan serta transaksi keuangan tetap CSV sampai ada keputusan produk dan implementasi terpisah.
+- XLSX harus berupa workbook valid dengan Excel Table, header biru, row banding, autofilter, freeze header, lebar kolom yang terbaca, dan border tipis pada sel. Jangan hanya memberi ekstensi .xlsx pada CSV.
+- Export menggunakan endpoint terautentikasi dan dibatasi pada grup/event Owner yang sedang diakses. Anggota merupakan direktori tingkat grup; susunan panitia, rundown, dan tugas dibatasi pada event aktif.
+- **Jangan menebak nama foreign key pada Supabase nested select.** Periksa constraint yang benar pada database (termasuk foreign key komposit yang menyertakan group_id) atau migration/schema yang benar-benar diterapkan. Nama constraint dapat berbeda dari pola sederhana table_column_fkey; contoh relasi PIC rundown: schedule_items_pic_member_id_group_id_fkey; relasi assignee tugas: tasks_assigned_to_group_id_fkey.
+- Jika query export gagal, cek log server dengan tipe export dan kode/pesan error Supabase; jangan hanya mengubah UI atau format file. Setelah memperbaiki relasi/query, verifikasi unduhan nyata untuk data berisi PIC dan data tanpa PIC, serta pastikan Excel membuka file tanpa recovery warning.
+- Tombol XLSX menggunakan fetch/blob agar halaman tidak berpindah ke API saat file disiapkan. Pertahankan error feedback dan loading state; hindari full-page navigation untuk export XLSX.
 
 ## 8. Database dan relasi inti
 
