@@ -52,6 +52,18 @@ function xlsxCell(ref, value, style = 1) {
   return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
 }
 
+function financeCell(ref, value, style = 1) {
+  const styleAttr = style ? ` s="${style}"` : "";
+  if (value == null || value === "") return `<c r="${ref}"${styleAttr}/>`;
+  if (typeof value === "object" && typeof value.formula === "string") {
+    return `<c r="${ref}"${styleAttr}><f>${xmlText(value.formula)}</f></c>`;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return `<c r="${ref}"${styleAttr}><v>${value}</v></c>`;
+  }
+  return xlsxCell(ref, value, style);
+}
+
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
@@ -370,10 +382,10 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
   };
   const lastRow = Math.max(data.length + 1, 2);
   const lastColumn = columnName(columns.length - 1);
-  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title, 4)).join("")}</row>`];
+  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => financeCell(columnName(index) + "1", column.title, 4)).join("")}</row>`];
   data.forEach((item, index) => {
     const rowNumber = index + 2;
-    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key], colIndex === 1 ? 14 : colIndex === 3 ? 15 : 1)).join("")}</row>`);
+    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => financeCell(columnName(colIndex) + rowNumber, item[column.key], colIndex === 1 ? 14 : colIndex === 3 ? 15 : 1)).join("")}</row>`);
   });
   if (data.length === 0) rows.push(`<row r="2">${columns.map((_, index) => `<c r="${columnName(index)}2" s="1"/>`).join("")}</row>`);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -409,7 +421,7 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
     const rowNumber = index + 1;
     const cellStyles = rowNumber === 1 ? [1] : rowNumber === 2 ? [2] : rowNumber === 4 ? [4, 5] : rowNumber === 14 ? [1] : rowNumber === 15 ? [4, 5, 5, 5, 5] : rowNumber === 5 ? [6, 7] : rowNumber === 6 || rowNumber === 8 || rowNumber === 12 ? [18, 9] : rowNumber === 10 || rowNumber === 11 ? [20, 21] : rowNumber >= categoryStart && rowNumber < totalRow ? ((rowNumber - categoryStart) % 2 === 0 ? [10, 11, 12, 11, 12] : [18, 19, 19, 19, 19]) : rowNumber === totalRow ? [16, 17, 17, 17, 17] : rowNumber === totalRow + 1 ? [2] : [6, 8];
     const height = [1, 15].includes(rowNumber) ? ' ht="28" customHeight="1"' : rowNumber === 4 ? ' ht="24" customHeight="1"' : ([5,6,7,8,9,10,11,12].includes(rowNumber) || (rowNumber >= categoryStart && rowNumber <= totalRow)) ? ' ht="22" customHeight="1"' : "";
-    return '<row r="' + rowNumber + '"' + height + '>' + row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value, cellStyles[colIndex] ?? 1)).join("") + "</row>";
+    return '<row r="' + rowNumber + '"' + height + '>' + row.map((value, colIndex) => financeCell(columnName(colIndex) + rowNumber, value, cellStyles[colIndex] ?? 1)).join("") + "</row>";
   });
   const summaryLastRow = totalRow + 1;
   const summarySheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:E' + summaryLastRow + '"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="20" customWidth="1"/><col min="3" max="3" width="22" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/></cols><sheetData>' + summarySheetRows.join("") + '</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>';
