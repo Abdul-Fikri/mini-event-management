@@ -52,6 +52,18 @@ function xlsxCell(ref, value, style = 1) {
   return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
 }
 
+function financeCell(ref, value, style = 1) {
+  const styleAttr = style ? ` s="${style}"` : "";
+  if (value == null || value === "") return `<c r="${ref}"${styleAttr}/>`;
+  if (typeof value === "object" && typeof value.formula === "string") {
+    return `<c r="${ref}"${styleAttr}><f>${xmlText(value.formula)}</f></c>`;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return `<c r="${ref}"${styleAttr}><v>${value}</v></c>`;
+  }
+  return xlsxCell(ref, value, style);
+}
+
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
@@ -355,13 +367,13 @@ function buildProcurementWorkbook(data) {
 
 function buildFinanceWorkbook(data, summary, categoryRows) {
   const columns = [
-    { key: "type_label", title: "Jenis", width: 18 },
-    { key: "trx_date", title: "Tanggal", width: 18 },
-    { key: "description", title: "Deskripsi", width: 42 },
-    { key: "amount_label", title: "Nominal", width: 24 },
-    { key: "category_name", title: "Kategori", width: 28 },
-    { key: "recorder_name", title: "Dicatat oleh", width: 28 },
-    { key: "reference", title: "Referensi", width: 32 },
+    { key: "type_label", title: "Jenis", width: 14 },
+    { key: "trx_date", title: "Tanggal", width: 14 },
+    { key: "description", title: "Deskripsi", width: 34 },
+    { key: "amount_label", title: "Nominal", width: 18 },
+    { key: "category_name", title: "Kategori", width: 18 },
+    { key: "recorder_name", title: "Dicatat oleh", width: 18 },
+    { key: "reference", title: "Referensi", width: 22 },
   ];
   const columnName = index => {
     let name = "";
@@ -370,10 +382,10 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
   };
   const lastRow = Math.max(data.length + 1, 2);
   const lastColumn = columnName(columns.length - 1);
-  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title)).join("")}</row>`];
+  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => financeCell(columnName(index) + "1", column.title, 4)).join("")}</row>`];
   data.forEach((item, index) => {
     const rowNumber = index + 2;
-    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key])).join("")}</row>`);
+    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => financeCell(columnName(colIndex) + rowNumber, item[column.key], colIndex === 1 ? 27 : colIndex === 3 ? 28 : 5)).join("")}</row>`);
   });
   if (data.length === 0) rows.push(`<row r="2">${columns.map((_, index) => `<c r="${columnName(index)}2" s="1"/>`).join("")}</row>`);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -382,49 +394,43 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
 <sheetFormatPr defaultRowHeight="20"/><cols>${columns.map((column, index) => `<col min="${index + 1}" max="${index + 1}" width="${column.width}" customWidth="1"/>`).join("")}</cols>
 <sheetData>${rows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><tableParts count="1"><tablePart r:id="rId1"/></tableParts>
 </worksheet>`;
-  const summaryRows = [
-    ["Ringkasan Keuangan Event", ""],
-    ["Target anggaran event", summary.targetBudget],
-    ["Total anggaran kategori", summary.categoryBudget],
-    ["Total pemasukan", summary.income],
-    ["Total pengeluaran aktual", summary.expense],
-    ["Komitmen pengadaan (status Dipesan)", summary.commitment],
-    ["Sisa anggaran setelah aktual + komitmen", summary.remaining],
-    ["Saldo kas (pemasukan - pengeluaran)", summary.cashBalance],
-    ["Jumlah transaksi", summary.transactionCount],
-    ["", ""],
-    ["Rincian Anggaran per Kategori", ""],
-    ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"],
-    ...categoryRows.map(row => [row.name, row.budget, row.actual, row.commitment, row.remaining]),
-  ];
-  const summarySheetRows = summaryRows.map((row, index) => {
-    const rowNumber = index + 1;
-    const isHeader = index === 0 || index === 10 || index === 11;
-    const height = isHeader ? ' ht="28" customHeight="1"' : "";
-    return `<row r="${rowNumber}"${height}>${row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value)).join("")}</row>`;
+  const categoryStart = 16;
+  const totalRow = categoryStart + categoryRows.length;
+  const summaryRows = Array(totalRow + 1).fill(null);
+  summaryRows[0] = ["Ringkasan Keuangan Event"];
+  summaryRows[1] = ["Semua angka dihitung otomatis dari sheet Riwayat Transaksi. Sel bertulisan biru = input manual."];
+  summaryRows[3] = ["Indikator", "Nilai"];
+  summaryRows[4] = ["Target anggaran event", summary.targetBudget];
+  summaryRows[5] = ["Total anggaran kategori", { formula: "B" + totalRow }];
+  summaryRows[6] = ["Total pemasukan", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pemasukan")' }];
+  summaryRows[7] = ["Total pengeluaran aktual", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran")' }];
+  summaryRows[8] = ["Komitmen pengadaan (status Dipesan)", { formula: "D" + totalRow }];
+  summaryRows[9] = ["Sisa anggaran setelah aktual + komitmen", { formula: "B5-B8-B9" }];
+  summaryRows[10] = ["Saldo kas (pemasukan - pengeluaran)", { formula: "B7-B8" }];
+  summaryRows[11] = ["Jumlah transaksi", { formula: 'COUNTA(\'Riwayat Transaksi\'!$A$2:$A$1000)' }];
+  summaryRows[13] = ["Rincian Anggaran per Kategori"];
+  summaryRows[14] = ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"];
+  categoryRows.forEach((category, index) => {
+    const row = categoryStart + index;
+    summaryRows[row - 1] = [category.name, Number(category.budget || 0), { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran",\'Riwayat Transaksi\'!$E$2:$E$1000,A' + row + ')' }, Number(category.commitment || 0), { formula: "B" + row + "-C" + row + "-D" + row }];
   });
-  const summaryLastRow = summaryRows.length;
-  const summaryLastCol = columnName(Math.max(...summaryRows.map(row => row.length)) - 1);
-  const summarySheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<dimension ref="A1:${summaryLastCol}${summaryLastRow}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews>
-<sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="5" width="26" customWidth="1"/></cols>
-<sheetData>${summarySheetRows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
-</worksheet>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="1"><font><sz val="11"/><name val="Aptos"/></font></fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/></cellXfs>
-<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
-</styleSheet>`;
+  summaryRows[totalRow - 1] = ["Total", { formula: "SUM(B" + categoryStart + ":B" + (totalRow - 1) + ")" }, { formula: "SUM(C" + categoryStart + ":C" + (totalRow - 1) + ")" }, { formula: "SUM(D" + categoryStart + ":D" + (totalRow - 1) + ")" }, { formula: "SUM(E" + categoryStart + ":E" + (totalRow - 1) + ")" }];
+  summaryRows[totalRow] = [{ formula: 'IF(C' + totalRow + '=B8,"✓ Total per kategori sesuai dengan total pengeluaran","⚠ Ada pengeluaran dengan kategori yang belum terdaftar di tabel ini")' }];
+  const summarySheetRows = summaryRows.map((row, index) => {
+    if (!row) return "";
+    const rowNumber = index + 1;
+    const cellStyles = rowNumber === 1 ? [1] : rowNumber === 2 ? [2] : rowNumber === 4 ? [3, 4] : rowNumber === 14 ? [15] : rowNumber === 15 ? [16, 17, 17, 17, 17] : rowNumber === 5 ? [10, 6] : rowNumber === 6 ? [7, 8] : rowNumber === 7 ? [10, 9] : rowNumber === 8 ? [7, 8] : rowNumber === 9 ? [10, 9] : rowNumber === 10 || rowNumber === 11 ? [12, 13] : rowNumber === 12 ? [7, 14] : rowNumber >= categoryStart && rowNumber < totalRow ? ((rowNumber - categoryStart) % 2 === 0 ? [18, 19, 20, 19, 20] : [21, 22, 23, 22, 23]) : rowNumber === totalRow ? [24, 25, 25, 25, 25] : rowNumber === totalRow + 1 ? [26] : [10, 9];
+    const height = rowNumber === 1 ? ' ht="30" customHeight="1"' : rowNumber === 15 ? ' ht="28" customHeight="1"' : rowNumber === 4 ? ' ht="24" customHeight="1"' : ([5,6,7,8,9,10,11,12].includes(rowNumber) || (rowNumber >= categoryStart && rowNumber <= totalRow)) ? ' ht="22" customHeight="1"' : "";
+    return '<row r="' + rowNumber + '"' + height + '>' + row.map((value, colIndex) => financeCell(columnName(colIndex) + rowNumber, value, cellStyles[colIndex] ?? 1)).join("") + "</row>";
+  });
+  const summaryLastRow = totalRow + 1;
+  const summarySheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:E' + summaryLastRow + '"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="20" customWidth="1"/><col min="3" max="3" width="22" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/></cols><sheetData>' + summarySheetRows.join("") + '</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>';
+  const styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\n<numFmts count=\"3\"><numFmt numFmtId=\"164\" formatCode=\"&quot;Rp &quot;#,##0;[Red]-&quot;Rp &quot;#,##0;&quot;Rp &quot;0\"/><numFmt numFmtId=\"165\" formatCode=\"dd mmm yyyy\"/><numFmt numFmtId=\"166\" formatCode=\"0\"/></numFmts>\n<fonts count=\"7\"><font><sz val=\"10\"/><name val=\"Arial\"/></font><font><b/><sz val=\"16\"/><color rgb=\"FF1F3864\"/><name val=\"Arial\"/></font><font><i/><sz val=\"9\"/><color rgb=\"FF7F7F7F\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/></font><font><sz val=\"10\"/><color rgb=\"FF0000FF\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/></font><font><b/><sz val=\"12\"/><color rgb=\"FF1F3864\"/><name val=\"Arial\"/></font></fonts>\n<fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF1F3864\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF2F2F2\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD9E2F3\"/></patternFill></fill></fills>\n<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFBFBFBF\"/></left><right style=\"thin\"><color rgb=\"FFBFBFBF\"/></right><top style=\"thin\"><color rgb=\"FFBFBFBF\"/></top><bottom style=\"thin\"><color rgb=\"FFBFBFBF\"/></bottom><diagonal/></border></borders>\n<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>\n<cellXfs count=\"29\">\n<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>\n<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>\n<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>\n<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>\n<xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"5\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"5\" fillId=\"4\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"5\" fillId=\"4\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"166\" fontId=\"5\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"6\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>\n<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"4\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"4\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"5\" fillId=\"4\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf>\n<xf numFmtId=\"164\" fontId=\"5\" fillId=\"4\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>\n<xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>\n<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf>\n</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/>\n</styleSheet>";
   const tableColumns = columns.map((column, index) => `<tableColumn id="${index + 1}" name="${xmlText(column.title)}"/>`).join("");
   return zip({
     "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>`,
     "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Riwayat Transaksi" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Riwayat Transaksi" sheetId="2" r:id="rId2"/></sheets><calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/></workbook>`,
     "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     "xl/styles.xml": styles,
     "xl/worksheets/sheet1.xml": summarySheet,
@@ -543,26 +549,26 @@ export async function GET(_request, { params }) {
       const actual = categoryActual.get(category.id) || 0;
       const committed = categoryCommitments.get(category.id) || 0;
       const budget = Number(category.planned_amount || 0);
-      return { name: category.name, budget: "Rp " + budget.toLocaleString("id-ID"), actual: "Rp " + actual.toLocaleString("id-ID"), commitment: "Rp " + committed.toLocaleString("id-ID"), remaining: "Rp " + (budget - actual - committed).toLocaleString("id-ID") };
+      return { name: category.name, budget, actual, commitment: committed, remaining: budget - actual - committed };
     });
     const uncategorizedActual = transactions.filter(row => row.type === "expense" && !row.category_id).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const uncategorizedCommitment = commitmentItems.filter(item => !item.category_id).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
-    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: "Rp 0", actual: "Rp " + uncategorizedActual.toLocaleString("id-ID"), commitment: "Rp " + uncategorizedCommitment.toLocaleString("id-ID"), remaining: "Rp " + (-uncategorizedActual - uncategorizedCommitment).toLocaleString("id-ID") });
+    if (!categoryRows.some(row => row.name === "Tanpa kategori")) categoryRows.push({ name: "Tanpa kategori", budget: 0, actual: uncategorizedActual, commitment: uncategorizedCommitment, remaining: -uncategorizedActual - uncategorizedCommitment });
     const summary = {
-      targetBudget: "Rp " + Number(event.target_budget || 0).toLocaleString("id-ID"),
-      categoryBudget: "Rp " + categoryBudget.toLocaleString("id-ID"),
-      income: "Rp " + income.toLocaleString("id-ID"),
-      expense: "Rp " + expense.toLocaleString("id-ID"),
-      commitment: "Rp " + commitment.toLocaleString("id-ID"),
-      remaining: "Rp " + (categoryBudget - expense - commitment).toLocaleString("id-ID"),
-      cashBalance: "Rp " + (income - expense).toLocaleString("id-ID"),
+      targetBudget: Number(event.target_budget || 0),
+      categoryBudget,
+      income,
+      expense,
+      commitment,
+      remaining: categoryBudget - expense - commitment,
+      cashBalance: income - expense,
       transactionCount: transactions.length,
     };
     const financeRows = transactions.map(transaction => ({
       type_label: transaction.type === "income" ? "Pemasukan" : "Pengeluaran",
-      trx_date: transaction.trx_date,
+      trx_date: transaction.trx_date ? Math.floor(new Date(transaction.trx_date + "T00:00:00Z").getTime() / 86400000) + 25569 : null,
       description: transaction.description,
-      amount_label: "Rp " + Number(transaction.amount).toLocaleString("id-ID"),
+      amount_label: Number(transaction.amount || 0),
       category_name: transaction.category?.name ?? "Tanpa kategori",
       recorder_name: transaction.recorder?.full_name ?? "Tidak diketahui",
       reference: transaction.reference,
