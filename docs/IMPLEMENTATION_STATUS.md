@@ -557,12 +557,16 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - PR is draft/open; not merged or deployed. Build/lint, end-to-end download, and Excel open/recovery validation remain pending.
 
 
-## 2 December 2026 — Transaksi Keuangan export XLSX (in progress)
+## 2 December 2026 — Finance export detail XLSX (PR #51 merged)
 
-- Replaced the existing Transaksi Keuangan CSV action with styled XLSX in the same export grid and the same PR #51; no extra card or separate PR.
-- Preserved the actual transaction export fields from `public.transactions`: type, transaction date, description, amount, budget category, recorder, and reference. Income/expense are labeled Pemasukan/Pengeluaran; nominal is formatted in Indonesian Rupiah.
-- Verified the live table columns, including nullable `category_id`, `recorded_by`, and `reference`; export remains scoped to the selected event and Owner group.
-- Corrected nested relation names to exact composite foreign keys verified in Supabase: `transactions_category_id_event_id_fkey` for category and `transactions_recorded_by_group_id_fkey` for recorder. Null category/recorder values are handled with readable fallback text.
-- Finance workbook uses the same Excel Table, blue header, banded rows, autofilter, frozen header, readable widths, and thin black cell borders as the other XLSX exports.
-- Project Handbook now states all six export categories use XLSX and records finance relation FK names.
-- PR #51 remains draft/open and not merged/deployed. Build/lint, actual download, and Excel open/recovery validation remain pending.
+- PR #51 converted all six export categories to styled XLSX in the existing export grid. Finance transaction detail preserves the current `public.transactions` fields: type, date, description, amount, budget category, recorder, and reference.
+- Finance category and recorder relations use the exact Supabase FKs `transactions_category_id_event_id_fkey` and `transactions_recorded_by_group_id_fkey`; null values have safe display fallbacks.
+- The merged finance workbook initially contained transaction detail only. User feedback requested totals and budget context, so the finance summary is being added in a follow-up change.
+
+## 2 December 2026 — Finance export summary (follow-up PR)
+
+- Add two worksheets: `Ringkasan` and `Riwayat Transaksi`.
+- Summary metrics: event target budget, total category budget, total income, actual expenses, ordered purchase-type procurement commitment (estimated unit price × quantity; borrowing and inventory are excluded), remaining category budget after actual expense and commitment, cash balance (income − expense), and transaction count.
+- Include category-level budget, actual expense, commitment, and remaining amount. Uncategorized actuals/commitments remain included in overall totals and are shown separately when present.
+- Use event/group-scoped data from transactions, budget categories, and procurement; procurement-generated finance transactions are not double-counted.
+- Exact schema columns/FKs were previously verified against live Supabase. Build/lint, real download, and Excel/LibreOffice open/recovery validation remain pending.

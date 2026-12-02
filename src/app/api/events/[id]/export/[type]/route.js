@@ -353,7 +353,7 @@ function buildProcurementWorkbook(data) {
   });
 }
 
-function buildFinanceWorkbook(data) {
+function buildFinanceWorkbook(data, summary, categoryRows) {
   const columns = [
     { key: "type_label", title: "Jenis", width: 18 },
     { key: "trx_date", title: "Tanggal", width: 18 },
@@ -362,7 +362,8 @@ function buildFinanceWorkbook(data) {
     { key: "category_name", title: "Kategori", width: 28 },
     { key: "recorder_name", title: "Dicatat oleh", width: 28 },
     { key: "reference", title: "Referensi", width: 32 },
-  ];  const columnName = index => {
+  ];
+  const columnName = index => {
     let name = "";
     for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
     return name;
@@ -381,6 +382,35 @@ function buildFinanceWorkbook(data) {
 <sheetFormatPr defaultRowHeight="20"/><cols>${columns.map((column, index) => `<col min="${index + 1}" max="${index + 1}" width="${column.width}" customWidth="1"/>`).join("")}</cols>
 <sheetData>${rows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><tableParts count="1"><tablePart r:id="rId1"/></tableParts>
 </worksheet>`;
+  const summaryRows = [
+    ["Ringkasan Keuangan Event", ""],
+    ["Target anggaran event", summary.targetBudget],
+    ["Total anggaran kategori", summary.categoryBudget],
+    ["Total pemasukan", summary.income],
+    ["Total pengeluaran aktual", summary.expense],
+    ["Komitmen pengadaan (status Dipesan)", summary.commitment],
+    ["Sisa anggaran setelah aktual + komitmen", summary.remaining],
+    ["Saldo kas (pemasukan - pengeluaran)", summary.cashBalance],
+    ["Jumlah transaksi", summary.transactionCount],
+    ["", ""],
+    ["Rincian Anggaran per Kategori", ""],
+    ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"],
+    ...categoryRows.map(row => [row.name, row.budget, row.actual, row.commitment, row.remaining]),
+  ];
+  const summarySheetRows = summaryRows.map((row, index) => {
+    const rowNumber = index + 1;
+    const isHeader = index === 0 || index === 10 || index === 11;
+    const height = isHeader ? ' ht="28" customHeight="1"' : "";
+    return `<row r="${rowNumber}"${height}>${row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value)).join("")}</row>`;
+  });
+  const summaryLastRow = summaryRows.length;
+  const summaryLastCol = columnName(Math.max(...summaryRows.map(row => row.length)) - 1);
+  const summarySheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<dimension ref="A1:${summaryLastCol}${summaryLastRow}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews>
+<sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="5" width="26" customWidth="1"/></cols>
+<sheetData>${summarySheetRows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+</worksheet>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="1"><font><sz val="11"/><name val="Aptos"/></font></fonts>
@@ -392,14 +422,15 @@ function buildFinanceWorkbook(data) {
 </styleSheet>`;
   const tableColumns = columns.map((column, index) => `<tableColumn id="${index + 1}" name="${xmlText(column.title)}"/>`).join("");
   return zip({
-    "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>`,
+    "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>`,
     "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Transaksi Keuangan" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Riwayat Transaksi" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     "xl/styles.xml": styles,
-    "xl/worksheets/sheet1.xml": sheet,
-    "xl/worksheets/_rels/sheet1.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>`,
-    "xl/tables/table1.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="FinanceData" displayName="ProcurementData" ref="A1:${lastColumn}${lastRow}" totalsRowShown="0"><autoFilter ref="A1:${lastColumn}${lastRow}"/><tableColumns count="${columns.length}">${tableColumns}</tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>`,
+    "xl/worksheets/sheet1.xml": summarySheet,
+    "xl/worksheets/sheet2.xml": sheet,
+    "xl/worksheets/_rels/sheet2.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>`,
+    "xl/tables/table1.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="FinanceData" displayName="FinanceData" ref="A1:${lastColumn}${lastRow}" totalsRowShown="0"><autoFilter ref="A1:${lastColumn}${lastRow}"/><tableColumns count="${columns.length}">${tableColumns}</tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>`,
   });
 }
 
@@ -420,7 +451,7 @@ export async function GET(_request, { params }) {
 
   const { group } = await requireGroup();
   const supabase = await createClient();
-  const { data: event, error: eventError } = await supabase.from("events").select("id,name").eq("id", id).eq("group_id", group.id).maybeSingle();
+  const { data: event, error: eventError } = await supabase.from("events").select("id,name,target_budget").eq("id", id).eq("group_id", group.id).maybeSingle();
   if (eventError || !event) return new Response("Event tidak ditemukan.", { status: 404 });
 
   const { data, error } = await config.query(supabase, id, group.id);
@@ -483,7 +514,51 @@ export async function GET(_request, { params }) {
   }
 
   if (type === "finance") {
-    const financeRows = (data ?? []).map(transaction => ({
+    const [budgetResult, procurementResult] = await Promise.all([
+      supabase.from("budget_categories").select("id,name,planned_amount").eq("event_id", id).eq("group_id", group.id).order("name"),
+      supabase.from("procurement_items").select("category_id,status,quantity,est_unit_price,procurement_type").eq("event_id", id).eq("group_id", group.id),
+    ]);
+    if (budgetResult.error || procurementResult.error) {
+      const queryError = budgetResult.error ?? procurementResult.error;
+      console.error("[event-finance-export]", queryError.code, queryError.message);
+      return new Response("Ringkasan keuangan gagal diekspor.", { status: 500 });
+    }
+    const transactions = data ?? [];
+    const categories = budgetResult.data ?? [];
+    const procurementItems = procurementResult.data ?? [];
+    const income = transactions.filter(row => row.type === "income").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const expense = transactions.filter(row => row.type === "expense").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const commitmentItems = procurementItems.filter(item => item.procurement_type === "purchase" && item.status === "ordered");
+    const commitment = commitmentItems.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
+    const categoryBudget = categories.reduce((sum, category) => sum + Number(category.planned_amount || 0), 0);
+    const categoryActual = new Map();
+    const categoryCommitments = new Map();
+    transactions.filter(row => row.type === "expense").forEach(row => {
+      if (row.category_id) categoryActual.set(row.category_id, (categoryActual.get(row.category_id) || 0) + Number(row.amount || 0));
+    });
+    commitmentItems.forEach(item => {
+      if (item.category_id) categoryCommitments.set(item.category_id, (categoryCommitments.get(item.category_id) || 0) + Number(item.quantity || 0) * Number(item.est_unit_price || 0));
+    });
+    const categoryRows = categories.map(category => {
+      const actual = categoryActual.get(category.id) || 0;
+      const committed = categoryCommitments.get(category.id) || 0;
+      const budget = Number(category.planned_amount || 0);
+      return { name: category.name, budget: "Rp " + budget.toLocaleString("id-ID"), actual: "Rp " + actual.toLocaleString("id-ID"), commitment: "Rp " + committed.toLocaleString("id-ID"), remaining: "Rp " + (budget - actual - committed).toLocaleString("id-ID") };
+    });
+    const uncategorizedActual = transactions.filter(row => row.type === "expense" && !row.category_id).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const uncategorizedCommitment = commitmentItems.filter(item => !item.category_id).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
+    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: "Rp 0", actual: "Rp " + uncategorizedActual.toLocaleString("id-ID"), commitment: "Rp " + uncategorizedCommitment.toLocaleString("id-ID"), remaining: "Rp " + (-uncategorizedActual - uncategorizedCommitment).toLocaleString("id-ID") });
+    const summary = {
+      targetBudget: "Rp " + Number(event.target_budget || 0).toLocaleString("id-ID"),
+      categoryBudget: "Rp " + categoryBudget.toLocaleString("id-ID"),
+      income: "Rp " + income.toLocaleString("id-ID"),
+      expense: "Rp " + expense.toLocaleString("id-ID"),
+      commitment: "Rp " + commitment.toLocaleString("id-ID"),
+      remaining: "Rp " + (categoryBudget - expense - commitment).toLocaleString("id-ID"),
+      cashBalance: "Rp " + (income - expense).toLocaleString("id-ID"),
+      transactionCount: transactions.length,
+    };
+    const financeRows = transactions.map(transaction => ({
       type_label: transaction.type === "income" ? "Pemasukan" : "Pengeluaran",
       trx_date: transaction.trx_date,
       description: transaction.description,
@@ -492,7 +567,7 @@ export async function GET(_request, { params }) {
       recorder_name: transaction.recorder?.full_name ?? "Tidak diketahui",
       reference: transaction.reference,
     }));
-    const workbook = buildFinanceWorkbook(financeRows);
+    const workbook = buildFinanceWorkbook(financeRows, summary, categoryRows);
     const filename = safeFilename(event.name) + "-transaksi-keuangan.xlsx";
     return new Response(workbook, {
       headers: {
