@@ -19,7 +19,7 @@ const exports = {
     filename: "rundown",
     headers: ["Tanggal", "Waktu mulai", "Waktu selesai", "Agenda", "Lokasi", "PIC", "Catatan", "Urutan"],
     map: row => [row.item_date, row.start_time, row.end_time, row.title, row.location, row.pic?.full_name, row.notes, row.sort_order],
-    query: (db, eventId, groupId) => db.from("schedule_items").select("item_date,start_time,end_time,title,location,notes,sort_order,pic:members!schedule_items_pic_member_id_fkey(full_name)").eq("event_id", eventId).eq("group_id", groupId).order("item_date").order("start_time").order("sort_order"),
+    query: (db, eventId, groupId) => db.from("schedule_items").select("item_date,start_time,end_time,title,location,notes,sort_order,pic:members!schedule_items_pic_member_id_group_id_fkey(full_name)").eq("event_id", eventId).eq("group_id", groupId).order("item_date").order("start_time").order("sort_order"),
   },
   tasks: {
     filename: "daftar-tugas",
