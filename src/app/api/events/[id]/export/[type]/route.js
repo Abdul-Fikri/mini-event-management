@@ -56,7 +56,10 @@ function financeCell(ref, value, style = 1) {
   const styleAttr = style ? ` s="${style}"` : "";
   if (value == null || value === "") return `<c r="${ref}"${styleAttr}/>`;
   if (typeof value === "object" && typeof value.formula === "string") {
-    return `<c r="${ref}"${styleAttr}><f>${xmlText(value.formula)}</f></c>`;
+    const cached = value.cachedValue;
+    const resultType = typeof cached === "string" ? ' t="str"' : "";
+    const cachedXml = cached == null ? "" : `<v>${typeof cached === "number" && Number.isFinite(cached) ? cached : xmlText(cached)}</v>`;
+    return `<c r="${ref}"${styleAttr}${resultType}><f>${xmlText(value.formula)}</f>${cachedXml}</c>`;
   }
   if (typeof value === "number" && Number.isFinite(value)) {
     return `<c r="${ref}"${styleAttr}><v>${value}</v></c>`;
@@ -401,21 +404,26 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
   summaryRows[1] = ["Semua angka dihitung otomatis dari sheet Riwayat Transaksi. Sel bertulisan biru = input manual."];
   summaryRows[3] = ["Indikator", "Nilai"];
   summaryRows[4] = ["Target anggaran event", summary.targetBudget];
-  summaryRows[5] = ["Total anggaran kategori", { formula: "B" + totalRow }];
-  summaryRows[6] = ["Total pemasukan", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pemasukan")' }];
-  summaryRows[7] = ["Total pengeluaran aktual", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran")' }];
-  summaryRows[8] = ["Komitmen pengadaan (status Dipesan)", { formula: "D" + totalRow }];
-  summaryRows[9] = ["Sisa anggaran setelah aktual + komitmen", { formula: "B5-B8-B9" }];
-  summaryRows[10] = ["Saldo kas (pemasukan - pengeluaran)", { formula: "B7-B8" }];
-  summaryRows[11] = ["Jumlah transaksi", { formula: 'COUNTA(\'Riwayat Transaksi\'!$A$2:$A$1000)' }];
+  summaryRows[5] = ["Total anggaran kategori", { formula: "B" + totalRow, cachedValue: summary.categoryBudget }];
+  summaryRows[6] = ["Total pemasukan", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pemasukan")', cachedValue: summary.income }];
+  summaryRows[7] = ["Total pengeluaran aktual", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran")', cachedValue: summary.expense }];
+  summaryRows[8] = ["Komitmen pengadaan (status Dipesan)", { formula: "D" + totalRow, cachedValue: summary.commitment }];
+  summaryRows[9] = ["Sisa anggaran setelah aktual + komitmen", { formula: "B6-B8-B9", cachedValue: summary.remaining }];
+  summaryRows[10] = ["Saldo kas (pemasukan - pengeluaran)", { formula: "B7-B8", cachedValue: summary.cashBalance }];
+  summaryRows[11] = ["Jumlah transaksi", { formula: 'COUNTA(\'Riwayat Transaksi\'!$A$2:$A$1000)', cachedValue: summary.transactionCount }];
   summaryRows[13] = ["Rincian Anggaran per Kategori"];
   summaryRows[14] = ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"];
   categoryRows.forEach((category, index) => {
     const row = categoryStart + index;
-    summaryRows[row - 1] = [category.name, Number(category.budget || 0), { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran",\'Riwayat Transaksi\'!$E$2:$E$1000,A' + row + ')' }, Number(category.commitment || 0), { formula: "B" + row + "-C" + row + "-D" + row }];
+    summaryRows[row - 1] = [category.name, Number(category.budget || 0), { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran",\'Riwayat Transaksi\'!$E$2:$E$1000,A' + row + ')', cachedValue: Number(category.actual || 0) }, Number(category.commitment || 0), { formula: "B" + row + "-C" + row + "-D" + row, cachedValue: Number(category.remaining || 0) }];
   });
-  summaryRows[totalRow - 1] = ["Total", { formula: "SUM(B" + categoryStart + ":B" + (totalRow - 1) + ")" }, { formula: "SUM(C" + categoryStart + ":C" + (totalRow - 1) + ")" }, { formula: "SUM(D" + categoryStart + ":D" + (totalRow - 1) + ")" }, { formula: "SUM(E" + categoryStart + ":E" + (totalRow - 1) + ")" }];
-  summaryRows[totalRow] = [{ formula: 'IF(C' + totalRow + '=B8,"✓ Total per kategori sesuai dengan total pengeluaran","⚠ Ada pengeluaran dengan kategori yang belum terdaftar di tabel ini")' }];
+  const categoryBudgetTotal = categoryRows.reduce((sum, item) => sum + Number(item.budget || 0), 0);
+  const categoryActualTotal = categoryRows.reduce((sum, item) => sum + Number(item.actual || 0), 0);
+  const categoryCommitmentTotal = categoryRows.reduce((sum, item) => sum + Number(item.commitment || 0), 0);
+  const categoryRemainingTotal = categoryRows.reduce((sum, item) => sum + Number(item.remaining || 0), 0);
+  summaryRows[totalRow - 1] = ["Total", { formula: "SUM(B" + categoryStart + ":B" + (totalRow - 1) + ")", cachedValue: categoryBudgetTotal }, { formula: "SUM(C" + categoryStart + ":C" + (totalRow - 1) + ")", cachedValue: categoryActualTotal }, { formula: "SUM(D" + categoryStart + ":D" + (totalRow - 1) + ")", cachedValue: categoryCommitmentTotal }, { formula: "SUM(E" + categoryStart + ":E" + (totalRow - 1) + ")", cachedValue: categoryRemainingTotal }];
+  const summaryMessage = categoryActualTotal === Number(summary.expense || 0) ? "✓ Total per kategori sesuai dengan total pengeluaran" : "⚠ Ada pengeluaran dengan kategori yang belum terdaftar di tabel ini";
+  summaryRows[totalRow] = [{ formula: 'IF(C' + totalRow + '=B8,"✓ Total per kategori sesuai dengan total pengeluaran","⚠ Ada pengeluaran dengan kategori yang belum terdaftar di tabel ini")', cachedValue: summaryMessage }];
   const summarySheetRows = summaryRows.map((row, index) => {
     if (!row) return "";
     const rowNumber = index + 1;
