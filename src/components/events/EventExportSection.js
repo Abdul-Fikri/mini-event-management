@@ -1,3 +1,5 @@
+import MemberExportDownloadButton from "@/components/events/MemberExportDownloadButton";
+
 const options = [
   ["members", "Data anggota", "XLSX"],
   ["committee", "Susunan panitia", "CSV"],
@@ -12,7 +14,7 @@ export default function EventExportSection({ eventId }) {
     <div>
       <h3 className="mb-2 text-sm font-semibold text-zinc-700">Ekspor data yang sudah tersimpan</h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {options.map(([type, label, format]) => <a key={type} href={"/api/events/" + eventId + "/export/" + type} className="management-card flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-[#407BB0] hover:bg-[#F8FAFC]"><span>{label}</span><span aria-hidden="true">↓ {format}</span></a>)}
+        {options.map(([type, label, format]) => type === "members" ? <MemberExportDownloadButton key={type} eventId={eventId} /> : <a key={type} href={"/api/events/" + eventId + "/export/" + type} className="management-card flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-[#407BB0] hover:bg-[#F8FAFC]"><span>{label}</span><span aria-hidden="true">↓ {format}</span></a>)}
       </div>
     </div>
     <p className="text-xs text-zinc-500">Data anggota diunduh sebagai Excel (.xlsx) dengan format tabel. Kategori lainnya diunduh sebagai file CSV terpisah. Data hanya dapat diunduh oleh Owner grup yang memiliki event tersebut.</p>
