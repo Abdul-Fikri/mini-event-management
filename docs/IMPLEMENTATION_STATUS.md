@@ -20,7 +20,7 @@ Source reviewed: `main` after PR #32 merge (commit `905677f977233e7b7784a20081ff
 | Tasks | Four-status Kanban with drag-and-drop, alternative status selector, and create/update/delete; full list and five-record pagination at dedicated all-tasks view | Assignee restricted to current event roster; optional deadline accepts past, current, or future dates on create/update |
 | Procurement | Create/update/delete procurement items; five-record pagination and dedicated all-items view; assign budget category; separate requested/ordered/purchased/ready states | PIC restricted to current event roster; ordered items become budget commitments; purchased/ready items automatically create or update one linked finance expense |
 | Finance | Budget categories, manual income/expense transactions, procurement-linked expenses, and ordered-item commitments | Linked procurement expenses are managed from Procurement; manual finance transactions remain editable; historical transaction dates remain allowed. The main Finance page places the manual transaction action above the transaction records. |
-| Event export | Schedule, committee, members, and tasks as styled XLSX; procurement and finance as CSV | Members export is group-wide; committee, schedule, and tasks are scoped to the selected event |
+| Event export | Schedule, committee, members, tasks, and procurement as styled XLSX; finance as CSV | Members export is group-wide; committee, schedule, tasks, and procurement are scoped to the selected event |
 | Invitations | Create email-bound token and claim through RPC | Requires migration and correct email |
 | Panitia workspace | List assigned events and read event/rundown/tasks/procurement | Read-only in current UI |
 | Group logo | Upload/remove through Owner-authorized Server Actions and server-only Supabase admin client | Max 2 MB; JPG/PNG/WebP; Owner verified with \`requireGroup()\`; metadata update uses Owner session client. Owner confirms upload now succeeds after PR #16. Re-test removal separately. |
@@ -544,4 +544,14 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Workbook uses an Excel Table, blue header, banded rows, autofilter, frozen header, readable column widths, and thin black borders on cells. Download uses the existing fetch/blob loading and error-feedback control.
 - Task query remains scoped to the selected event and Owner group; PIC relation uses the exact composite FK `tasks_assigned_to_group_id_fkey`, verified from the live Supabase schema. This avoids repeating the previous rundown export failure caused by guessing an FK name.
 - Project Handbook now records export format policy, exact-FK verification, query-error debugging, and required real-file validation.
+- PR is draft/open; not merged or deployed. Build/lint, end-to-end download, and Excel open/recovery validation remain pending.
+
+
+## 2 December 2026 — Pengadaan export XLSX (in progress)
+
+- Replaced the existing Pengadaan / perlengkapan CSV action with XLSX in the same export grid; no extra card is added.
+- Preserved the existing export fields: name, specification, quantity, unit, estimated unit price, actual unit price, PIC, status, supplier, and notes. Price values are formatted as Indonesian Rupiah; statuses use the Indonesian labels from the procurement workflow.
+- Workbook uses a real Excel Table, blue header, banded rows, autofilter, frozen header, readable column widths, and thin black cell borders. Download uses the existing fetch/blob button with loading/error feedback.
+- Verified the PIC relation against live Supabase schema and use exact composite FK `procurement_items_pic_member_id_group_id_fkey` rather than guessing a simple FK name.
+- Project Handbook export policy updated; its FK validation and workbook verification requirements remain applicable.
 - PR is draft/open; not merged or deployed. Build/lint, end-to-end download, and Excel open/recovery validation remain pending.
