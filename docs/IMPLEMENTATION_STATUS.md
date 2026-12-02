@@ -20,7 +20,7 @@ Source reviewed: `main` after PR #32 merge (commit `905677f977233e7b7784a20081ff
 | Tasks | Four-status Kanban with drag-and-drop, alternative status selector, and create/update/delete; full list and five-record pagination at dedicated all-tasks view | Assignee restricted to current event roster; optional deadline accepts past, current, or future dates on create/update |
 | Procurement | Create/update/delete procurement items; five-record pagination and dedicated all-items view; assign budget category; separate requested/ordered/purchased/ready states | PIC restricted to current event roster; ordered items become budget commitments; purchased/ready items automatically create or update one linked finance expense |
 | Finance | Budget categories, manual income/expense transactions, procurement-linked expenses, and ordered-item commitments | Linked procurement expenses are managed from Procurement; manual finance transactions remain editable; historical transaction dates remain allowed. The main Finance page places the manual transaction action above the transaction records. |
-| Event export | Schedule, committee, and members as styled XLSX; tasks, procurement, finance as CSV | Members export is group-wide; committee export is scoped to the selected event |
+| Event export | Schedule, committee, members, and tasks as styled XLSX; procurement and finance as CSV | Members export is group-wide; committee, schedule, and tasks are scoped to the selected event |
 | Invitations | Create email-bound token and claim through RPC | Requires migration and correct email |
 | Panitia workspace | List assigned events and read event/rundown/tasks/procurement | Read-only in current UI |
 | Group logo | Upload/remove through Owner-authorized Server Actions and server-only Supabase admin client | Max 2 MB; JPG/PNG/WebP; Owner verified with \`requireGroup()\`; metadata update uses Owner session client. Owner confirms upload now succeeds after PR #16. Re-test removal separately. |
@@ -535,3 +535,13 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Procurement action checks the presence of vendor_id so legacy Procurement saves remain possible before the migration is applied.
 - Migration/RLS draft: supabase/migrations/20261201_vendor_master_and_procurement_reference.sql.
 - Pending: lint/build, test database migration application, automated RLS/cross-group tests, verify preview after migration, and review/merge PR #40 after PR #39 dependency is resolved.
+
+
+## 2 December 2026 — Daftar Tugas export XLSX (in progress)
+
+- Replaced the Daftar Tugas CSV export action with a styled XLSX download in the existing export grid; no extra card is added.
+- Workbook fields: Tugas, Deskripsi, PIC, Deadline, Prioritas, Status, Catatan. Priority/status values use the same Indonesian labels as the task UI.
+- Workbook uses an Excel Table, blue header, banded rows, autofilter, frozen header, readable column widths, and thin black borders on cells. Download uses the existing fetch/blob loading and error-feedback control.
+- Task query remains scoped to the selected event and Owner group; PIC relation uses the exact composite FK `tasks_assigned_to_group_id_fkey`, verified from the live Supabase schema. This avoids repeating the previous rundown export failure caused by guessing an FK name.
+- Project Handbook now records export format policy, exact-FK verification, query-error debugging, and required real-file validation.
+- PR is draft/open; not merged or deployed. Build/lint, end-to-end download, and Excel open/recovery validation remain pending.
