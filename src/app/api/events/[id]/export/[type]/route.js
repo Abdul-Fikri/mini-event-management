@@ -355,13 +355,13 @@ function buildProcurementWorkbook(data) {
 
 function buildFinanceWorkbook(data, summary, categoryRows) {
   const columns = [
-    { key: "type_label", title: "Jenis", width: 18 },
-    { key: "trx_date", title: "Tanggal", width: 18 },
-    { key: "description", title: "Deskripsi", width: 42 },
-    { key: "amount_label", title: "Nominal", width: 24 },
-    { key: "category_name", title: "Kategori", width: 28 },
-    { key: "recorder_name", title: "Dicatat oleh", width: 28 },
-    { key: "reference", title: "Referensi", width: 32 },
+    { key: "type_label", title: "Jenis", width: 14 },
+    { key: "trx_date", title: "Tanggal", width: 14 },
+    { key: "description", title: "Deskripsi", width: 34 },
+    { key: "amount_label", title: "Nominal", width: 18 },
+    { key: "category_name", title: "Kategori", width: 18 },
+    { key: "recorder_name", title: "Dicatat oleh", width: 18 },
+    { key: "reference", title: "Referensi", width: 22 },
   ];
   const columnName = index => {
     let name = "";
@@ -370,10 +370,10 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
   };
   const lastRow = Math.max(data.length + 1, 2);
   const lastColumn = columnName(columns.length - 1);
-  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title)).join("")}</row>`];
+  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title, 4)).join("")}</row>`];
   data.forEach((item, index) => {
     const rowNumber = index + 2;
-    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key])).join("")}</row>`);
+    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key], colIndex === 1 ? 14 : colIndex === 3 ? 15 : 1)).join("")}</row>`);
   });
   if (data.length === 0) rows.push(`<row r="2">${columns.map((_, index) => `<c r="${columnName(index)}2" s="1"/>`).join("")}</row>`);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -537,26 +537,26 @@ export async function GET(_request, { params }) {
       const actual = categoryActual.get(category.id) || 0;
       const committed = categoryCommitments.get(category.id) || 0;
       const budget = Number(category.planned_amount || 0);
-      return { name: category.name, budget: "Rp " + budget.toLocaleString("id-ID"), actual: "Rp " + actual.toLocaleString("id-ID"), commitment: "Rp " + committed.toLocaleString("id-ID"), remaining: "Rp " + (budget - actual - committed).toLocaleString("id-ID") };
+      return { name: category.name, budget, actual, commitment: committed, remaining: budget - actual - committed };
     });
     const uncategorizedActual = transactions.filter(row => row.type === "expense" && !row.category_id).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const uncategorizedCommitment = commitmentItems.filter(item => !item.category_id).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
-    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: "Rp 0", actual: "Rp " + uncategorizedActual.toLocaleString("id-ID"), commitment: "Rp " + uncategorizedCommitment.toLocaleString("id-ID"), remaining: "Rp " + (-uncategorizedActual - uncategorizedCommitment).toLocaleString("id-ID") });
+    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: 0, actual: uncategorizedActual, commitment: uncategorizedCommitment, remaining: -uncategorizedActual - uncategorizedCommitment });
     const summary = {
-      targetBudget: "Rp " + Number(event.target_budget || 0).toLocaleString("id-ID"),
-      categoryBudget: "Rp " + categoryBudget.toLocaleString("id-ID"),
-      income: "Rp " + income.toLocaleString("id-ID"),
-      expense: "Rp " + expense.toLocaleString("id-ID"),
-      commitment: "Rp " + commitment.toLocaleString("id-ID"),
-      remaining: "Rp " + (categoryBudget - expense - commitment).toLocaleString("id-ID"),
-      cashBalance: "Rp " + (income - expense).toLocaleString("id-ID"),
+      targetBudget: Number(event.target_budget || 0),
+      categoryBudget,
+      income,
+      expense,
+      commitment,
+      remaining: categoryBudget - expense - commitment,
+      cashBalance: income - expense,
       transactionCount: transactions.length,
     };
     const financeRows = transactions.map(transaction => ({
       type_label: transaction.type === "income" ? "Pemasukan" : "Pengeluaran",
-      trx_date: transaction.trx_date,
+      trx_date: transaction.trx_date ? Math.floor(new Date(transaction.trx_date + "T00:00:00Z").getTime() / 86400000) + 25569 : null,
       description: transaction.description,
-      amount_label: "Rp " + Number(transaction.amount).toLocaleString("id-ID"),
+      amount_label: Number(transaction.amount || 0),
       category_name: transaction.category?.name ?? "Tanpa kategori",
       recorder_name: transaction.recorder?.full_name ?? "Tidak diketahui",
       reference: transaction.reference,
