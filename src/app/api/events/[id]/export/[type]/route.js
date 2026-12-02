@@ -162,7 +162,7 @@ function buildCommitteeWorkbook(data) {
   };
   const lastRow = Math.max(data.length + 1, 2);
   const lastColumn = columnName(columns.length - 1);
-  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title)).join("")}</row>`];
+  const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title, 3)).join("")}</row>`];
   data.forEach((assignment, index) => {
     const rowNumber = index + 2;
     rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, assignment[column.key])).join("")}</row>`);
@@ -218,7 +218,7 @@ function buildScheduleWorkbook(data) {
   const rows = [`<row r="1" ht="28" customHeight="1">${columns.map((column, index) => xlsxCell(columnName(index) + "1", column.title)).join("")}</row>`];
   data.forEach((item, index) => {
     const rowNumber = index + 2;
-    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key])).join("")}</row>`);
+    rows.push(`<row r="${rowNumber}" ht="22" customHeight="1">${columns.map((column, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, item[column.key], colIndex === 1 ? 14 : colIndex === 3 ? 15 : 1)).join("")}</row>`);
   });
   if (data.length === 0) rows.push(`<row r="2">${columns.map((_, index) => `<c r="${columnName(index)}2" s="1"/>`).join("")}</row>`);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -253,7 +253,7 @@ function buildScheduleWorkbook(data) {
 function buildTasksWorkbook(data) {
   const columns = [
     { key: "title", title: "Tugas", width: 36 },
-    { key: "description", title: "Deskripsi", width: 42 },
+    { key: "description", title: "Deskripsi", width: 34 },
     { key: "assignee_name", title: "PIC", width: 26 },
     { key: "due_date", title: "Deadline", width: 18 },
     { key: "priority_label", title: "Prioritas", width: 16 },
@@ -357,13 +357,13 @@ function buildProcurementWorkbook(data) {
 
 function buildFinanceWorkbook(data, summary, categoryRows) {
   const columns = [
-    { key: "type_label", title: "Jenis", width: 18 },
-    { key: "trx_date", title: "Tanggal", width: 18 },
+    { key: "type_label", title: "Jenis", width: 14 },
+    { key: "trx_date", title: "Tanggal", width: 14 },
     { key: "description", title: "Deskripsi", width: 42 },
-    { key: "amount_label", title: "Nominal", width: 24 },
-    { key: "category_name", title: "Kategori", width: 28 },
-    { key: "recorder_name", title: "Dicatat oleh", width: 28 },
-    { key: "reference", title: "Referensi", width: 32 },
+    { key: "amount", title: "Nominal", width: 18 },
+    { key: "category_name", title: "Kategori", width: 18 },
+    { key: "recorder_name", title: "Dicatat oleh", width: 18 },
+    { key: "reference", title: "Referensi", width: 22 },
   ];
   const columnName = index => {
     let name = "";
@@ -409,7 +409,7 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
   const summarySheetRows = summaryRows.map((row, index) => {
     if (!row) return "";
     const rowNumber = index + 1;
-    const rowStyles = rowNumber === 1 ? [2] : rowNumber === 2 ? [3] : rowNumber === 4 ? [4, 4] : rowNumber === 14 ? [2] : rowNumber === 15 ? [4, 4, 4, 4, 4] : rowNumber === 5 ? [5, 7] : rowNumber >= categoryStart && rowNumber < totalRow ? [10, 11, 12, 11, 12] : rowNumber === totalRow ? [13, 13, 13, 13, 13] : rowNumber === totalRow + 1 ? [3] : [5, 8];
+    const rowStyles = rowNumber === 1 ? [1] : rowNumber === 2 ? [2] : rowNumber === 4 ? [4, 5] : rowNumber === 14 ? [1] : rowNumber === 15 ? [4, 5, 5, 5, 5] : rowNumber === 5 ? [6, 7] : rowNumber >= categoryStart && rowNumber < totalRow ? [10, 11, 12, 11, 12] : rowNumber === totalRow ? [13, 13, 13, 13, 13] : rowNumber === totalRow + 1 ? [2] : [6, 8];
     const height = [1, 4, 15].includes(rowNumber) ? ' ht="28" customHeight="1"' : rowNumber === 4 ? ' ht="24" customHeight="1"' : [5,6,7,8,9,10,11,12].includes(rowNumber) || (rowNumber >= categoryStart && rowNumber <= totalRow) ? ' ht="22" customHeight="1"' : "";
     return '<row r="' + rowNumber + '"' + height + '>' + row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value, rowStyles[colIndex] ?? 1)).join("") + "</row>";
   });
@@ -547,7 +547,7 @@ export async function GET(_request, { params }) {
     });
     const uncategorizedActual = transactions.filter(row => row.type === "expense" && !row.category_id).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const uncategorizedCommitment = commitmentItems.filter(item => !item.category_id).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
-    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: 0, actual: uncategorizedActual, commitment: uncategorizedCommitment, remaining: -uncategorizedActual - uncategorizedCommitment });
+    if (!categoryRows.some(row => row.name === "Tanpa kategori")) categoryRows.push({ name: "Tanpa kategori", budget: 0, actual: uncategorizedActual, commitment: uncategorizedCommitment, remaining: -uncategorizedActual - uncategorizedCommitment });
     const summary = {
       targetBudget: Number(event.target_budget || 0),
       categoryBudget,
@@ -633,7 +633,7 @@ export async function GET(_request, { params }) {
       "Cache-Control": "private, no-store",
     },
   });
-}  const styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;Rp &quot;#,##0;[Red]-&quot;Rp &quot;#,##0;&quot;Rp &quot;0\"/><numFmt numFmtId=\"165\" formatCode=\"dd mmm yyyy\"/></numFmts><fonts count=\"5\"><font><sz val=\"11\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"16\"/><color rgb=\"FF1F3864\"/><name val=\"Arial\"/></font><font><i/><sz val=\"9\"/><color rgb=\"FF7F7F7F\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF0000FF\"/><name val=\"Arial\"/></font></fonts><fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF1F3864\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF2F2F2\"/></patternFill></fill></fills><borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFBFBFBF\"/></left><right style=\"thin\"><color rgb=\"FFBFBFBF\"/></right><top style=\"thin\"><color rgb=\"FFBFBFBF\"/></top><bottom style=\"thin\"><color rgb=\"FFBFBFBF\"/></bottom><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"14\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/></styleSheet>";
+}  const styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;Rp &quot;#,##0;[Red]-&quot;Rp &quot;#,##0;&quot;Rp &quot;0\"/><numFmt numFmtId=\"165\" formatCode=\"dd mmm yyyy\"/></numFmts><fonts count=\"5\"><font><sz val=\"11\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"16\"/><color rgb=\"FF1F3864\"/><name val=\"Arial\"/></font><font><i/><sz val=\"9\"/><color rgb=\"FF7F7F7F\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF0000FF\"/><name val=\"Arial\"/></font></fonts><fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF1F3864\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF2F2F2\"/></patternFill></fill></fills><borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFBFBFBF\"/></left><right style=\"thin\"><color rgb=\"FFBFBFBF\"/></right><top style=\"thin\"><color rgb=\"FFBFBFBF\"/></top><bottom style=\"thin\"><color rgb=\"FFBFBFBF\"/></bottom><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"16\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/></styleSheet>";
   const tableColumns = columns.map((column, index) => `<tableColumn id="${index + 1}" name="${xmlText(column.title)}"/>`).join("");
   return zip({
     "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>`,
