@@ -382,44 +382,38 @@ function buildFinanceWorkbook(data, summary, categoryRows) {
 <sheetFormatPr defaultRowHeight="20"/><cols>${columns.map((column, index) => `<col min="${index + 1}" max="${index + 1}" width="${column.width}" customWidth="1"/>`).join("")}</cols>
 <sheetData>${rows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><tableParts count="1"><tablePart r:id="rId1"/></tableParts>
 </worksheet>`;
-  const summaryRows = [
-    ["Ringkasan Keuangan Event", ""],
-    ["Target anggaran event", summary.targetBudget],
-    ["Total anggaran kategori", summary.categoryBudget],
-    ["Total pemasukan", summary.income],
-    ["Total pengeluaran aktual", summary.expense],
-    ["Komitmen pengadaan (status Dipesan)", summary.commitment],
-    ["Sisa anggaran setelah aktual + komitmen", summary.remaining],
-    ["Saldo kas (pemasukan - pengeluaran)", summary.cashBalance],
-    ["Jumlah transaksi", summary.transactionCount],
-    ["", ""],
-    ["Rincian Anggaran per Kategori", ""],
-    ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"],
-    ...categoryRows.map(row => [row.name, row.budget, row.actual, row.commitment, row.remaining]),
-  ];
-  const summarySheetRows = summaryRows.map((row, index) => {
-    const rowNumber = index + 1;
-    const isHeader = index === 0 || index === 10 || index === 11;
-    const height = isHeader ? ' ht="28" customHeight="1"' : "";
-    return `<row r="${rowNumber}"${height}>${row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value)).join("")}</row>`;
+  const categoryStart = 16;
+  const totalRow = categoryStart + categoryRows.length;
+  const summaryRows = Array(totalRow + 1).fill(null);
+  summaryRows[0] = ["Ringkasan Keuangan Event"];
+  summaryRows[1] = ["Semua angka dihitung otomatis dari sheet Riwayat Transaksi. Sel bertulisan biru = input manual."];
+  summaryRows[3] = ["Indikator", "Nilai"];
+  summaryRows[4] = ["Target anggaran event", summary.targetBudget];
+  summaryRows[5] = ["Total anggaran kategori", { formula: "B" + totalRow }];
+  summaryRows[6] = ["Total pemasukan", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pemasukan")' }];
+  summaryRows[7] = ["Total pengeluaran aktual", { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran")' }];
+  summaryRows[8] = ["Komitmen pengadaan (status Dipesan)", { formula: "D" + totalRow }];
+  summaryRows[9] = ["Sisa anggaran setelah aktual + komitmen", { formula: "B5-B8-B9" }];
+  summaryRows[10] = ["Saldo kas (pemasukan - pengeluaran)", { formula: "B7-B8" }];
+  summaryRows[11] = ["Jumlah transaksi", { formula: 'COUNTA(\'Riwayat Transaksi\'!$A$2:$A$1000)' }];
+  summaryRows[13] = ["Rincian Anggaran per Kategori"];
+  summaryRows[14] = ["Kategori", "Anggaran", "Pengeluaran aktual", "Komitmen pengadaan", "Sisa anggaran"];
+  categoryRows.forEach((category, index) => {
+    const row = categoryStart + index;
+    summaryRows[row - 1] = [category.name, Number(category.budget || 0), { formula: 'SUMIFS(\'Riwayat Transaksi\'!$D$2:$D$1000,\'Riwayat Transaksi\'!$A$2:$A$1000,"Pengeluaran",\'Riwayat Transaksi\'!$E$2:$E$1000,A' + row + ')' }, Number(category.commitment || 0), { formula: "B" + row + "-C" + row + "-D" + row }];
   });
-  const summaryLastRow = summaryRows.length;
-  const summaryLastCol = columnName(Math.max(...summaryRows.map(row => row.length)) - 1);
-  const summarySheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<dimension ref="A1:${summaryLastCol}${summaryLastRow}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews>
-<sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="5" width="26" customWidth="1"/></cols>
-<sheetData>${summarySheetRows.join("")}</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
-</worksheet>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="1"><font><sz val="11"/><name val="Aptos"/></font></fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/></cellXfs>
-<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
-</styleSheet>`;
+  summaryRows[totalRow - 1] = ["Total", { formula: "SUM(B" + categoryStart + ":B" + (totalRow - 1) + ")" }, { formula: "SUM(C" + categoryStart + ":C" + (totalRow - 1) + ")" }, { formula: "SUM(D" + categoryStart + ":D" + (totalRow - 1) + ")" }, { formula: "SUM(E" + categoryStart + ":E" + (totalRow - 1) + ")" }];
+  summaryRows[totalRow] = [{ formula: 'IF(C' + totalRow + '=B8,"✓ Total per kategori sesuai dengan total pengeluaran","⚠ Ada pengeluaran dengan kategori yang belum terdaftar di tabel ini")' }];
+  const summarySheetRows = summaryRows.map((row, index) => {
+    if (!row) return "";
+    const rowNumber = index + 1;
+    const cellStyles = rowNumber === 1 ? [1] : rowNumber === 2 ? [2] : rowNumber === 4 ? [4, 5] : rowNumber === 14 ? [1] : rowNumber === 15 ? [4, 5, 5, 5, 5] : rowNumber === 5 ? [6, 7] : rowNumber >= categoryStart && rowNumber < totalRow ? [10, 11, 12, 11, 12] : rowNumber === totalRow ? [13, 13, 13, 13, 13] : rowNumber === totalRow + 1 ? [2] : [6, 8];
+    const height = [1, 15].includes(rowNumber) ? ' ht="28" customHeight="1"' : rowNumber === 4 ? ' ht="24" customHeight="1"' : ([5,6,7,8,9,10,11,12].includes(rowNumber) || (rowNumber >= categoryStart && rowNumber <= totalRow)) ? ' ht="22" customHeight="1"' : "";
+    return '<row r="' + rowNumber + '"' + height + '>' + row.map((value, colIndex) => xlsxCell(columnName(colIndex) + rowNumber, value, cellStyles[colIndex] ?? 1)).join("") + "</row>";
+  });
+  const summaryLastRow = totalRow + 1;
+  const summarySheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:E' + summaryLastRow + '"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="20" customWidth="1"/><col min="3" max="3" width="22" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/></cols><sheetData>' + summarySheetRows.join("") + '</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>';
+  const styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;Rp &quot;#,##0;[Red]-&quot;Rp &quot;#,##0;&quot;Rp &quot;0\"/><numFmt numFmtId=\"165\" formatCode=\"dd mmm yyyy\"/></numFmts><fonts count=\"5\"><font><sz val=\"11\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"16\"/><color rgb=\"FF1F3864\"/><name val=\"Arial\"/></font><font><i/><sz val=\"9\"/><color rgb=\"FF7F7F7F\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF0000FF\"/><name val=\"Arial\"/></font></fonts><fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF1F3864\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF2F2F2\"/></patternFill></fill></fills><borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFBFBFBF\"/></left><right style=\"thin\"><color rgb=\"FFBFBFBF\"/></right><top style=\"thin\"><color rgb=\"FFBFBFBF\"/></top><bottom style=\"thin\"><color rgb=\"FFBFBFBF\"/></bottom><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"16\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\" vertical=\"center\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/></styleSheet>";
   const tableColumns = columns.map((column, index) => `<tableColumn id="${index + 1}" name="${xmlText(column.title)}"/>`).join("");
   return zip({
     "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>`,
