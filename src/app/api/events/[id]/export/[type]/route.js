@@ -516,7 +516,7 @@ export async function GET(_request, { params }) {
   if (type === "finance") {
     const [budgetResult, procurementResult] = await Promise.all([
       supabase.from("budget_categories").select("id,name,planned_amount").eq("event_id", id).eq("group_id", group.id).order("name"),
-      supabase.from("procurement_items").select("category_id,status,quantity,est_unit_price").eq("event_id", id).eq("group_id", group.id),
+      supabase.from("procurement_items").select("category_id,status,quantity,est_unit_price,procurement_type").eq("event_id", id).eq("group_id", group.id),
     ]);
     if (budgetResult.error || procurementResult.error) {
       const queryError = budgetResult.error ?? procurementResult.error;
@@ -528,7 +528,7 @@ export async function GET(_request, { params }) {
     const procurementItems = procurementResult.data ?? [];
     const income = transactions.filter(row => row.type === "income").reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const expense = transactions.filter(row => row.type === "expense").reduce((sum, row) => sum + Number(row.amount || 0), 0);
-    const commitmentItems = procurementItems.filter(item => item.status === "ordered");
+    const commitmentItems = procurementItems.filter(item => item.procurement_type === "purchase" && item.status === "ordered");
     const commitment = commitmentItems.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
     const categoryBudget = categories.reduce((sum, category) => sum + Number(category.planned_amount || 0), 0);
     const categoryActual = new Map();
