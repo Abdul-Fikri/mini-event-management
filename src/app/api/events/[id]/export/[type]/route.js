@@ -6,7 +6,7 @@ const exports = {
     filename: "anggota-panitia",
     headers: ["Nama", "Kontak"],
     map: row => [row.full_name, row.contact],
-    query: (db, eventId, groupId) => db.from("members").select("full_name,contact").eq("group_id", groupId).order("full_name"),
+    query: (db, eventId, groupId) => db.from("members").select("full_name,contact,account_email").eq("group_id", groupId).order("full_name"),
     eventScoped: false,
   },
   committee: {
