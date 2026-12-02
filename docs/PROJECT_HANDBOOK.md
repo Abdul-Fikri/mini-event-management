@@ -139,7 +139,7 @@ Status rinci dan checklist pengujian berada di [Implementation Status](IMPLEMENT
 | Pengadaan | CRUD kebutuhan, kuantitas, estimasi/aktual, supplier, PIC, kategori, tanggal dan status; Dipesan menjadi komitmen dan Sudah dibeli otomatis membuat pengeluaran |
 | Master Vendor | **Direncanakan**: direktori vendor reusable milik grup yang dapat digunakan pada berbagai event; requirements di `VENDOR_MASTER_REQUIREMENTS.md` |
 | Keuangan | Kategori anggaran, seluruh transaksi pemasukan/pengeluaran, komitmen pembelian dari Pengadaan, dan saldo kas |
-| Ekspor | XLSX susunan panitia dan anggota dengan Excel Table berheader biru, baris bergantian, filter, freeze header, serta border sel; CSV rundown, tugas, pengadaan, dan keuangan |
+| Ekspor | XLSX rundown, susunan panitia, dan anggota dengan Excel Table berheader biru, baris bergantian, filter, freeze header, serta border sel; CSV tugas, pengadaan, dan keuangan |
 | Workspace Panitia | Melihat event yang ditugaskan dan detail operasional read-only |
 | Pengaturan | Profil grup dan logo |
 
@@ -215,7 +215,7 @@ Jangan menuliskan nilainya ke dokumentasi, source, issue, screenshot, atau chat.
 - RLS Supabase adalah lapisan pertahanan database. Jangan menonaktifkan RLS untuk memperbaiki error aplikasi.
 - Jangan menganggap Proxy sebagai pengganti otorisasi server/RLS.
 - Jangan mengirim token invitation mentah atau secret ke log.
-- Export data harus tetap melalui autentikasi dan scope grup/event; file susunan panitia dan anggota menggunakan XLSX, sedangkan rundown, tugas, pengadaan, dan keuangan tetap CSV.
+- Export data harus tetap melalui autentikasi dan scope grup/event; file rundown, susunan panitia, dan anggota menggunakan XLSX, sedangkan tugas, pengadaan, dan keuangan tetap CSV.
 
 ## 8. Database dan relasi inti
 
