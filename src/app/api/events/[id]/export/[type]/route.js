@@ -545,26 +545,26 @@ export async function GET(_request, { params }) {
       const actual = categoryActual.get(category.id) || 0;
       const committed = categoryCommitments.get(category.id) || 0;
       const budget = Number(category.planned_amount || 0);
-      return { name: category.name, budget: "Rp " + budget.toLocaleString("id-ID"), actual: "Rp " + actual.toLocaleString("id-ID"), commitment: "Rp " + committed.toLocaleString("id-ID"), remaining: "Rp " + (budget - actual - committed).toLocaleString("id-ID") };
+      return { name: category.name, budget, actual, commitment: committed, remaining: budget - actual - committed };
     });
     const uncategorizedActual = transactions.filter(row => row.type === "expense" && !row.category_id).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const uncategorizedCommitment = commitmentItems.filter(item => !item.category_id).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.est_unit_price || 0), 0);
-    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: "Rp 0", actual: "Rp " + uncategorizedActual.toLocaleString("id-ID"), commitment: "Rp " + uncategorizedCommitment.toLocaleString("id-ID"), remaining: "Rp " + (-uncategorizedActual - uncategorizedCommitment).toLocaleString("id-ID") });
+    if (uncategorizedActual || uncategorizedCommitment) categoryRows.push({ name: "Tanpa kategori", budget: 0, actual: uncategorizedActual, commitment: uncategorizedCommitment, remaining: -uncategorizedActual - uncategorizedCommitment });
     const summary = {
-      targetBudget: "Rp " + Number(event.target_budget || 0).toLocaleString("id-ID"),
-      categoryBudget: "Rp " + categoryBudget.toLocaleString("id-ID"),
-      income: "Rp " + income.toLocaleString("id-ID"),
-      expense: "Rp " + expense.toLocaleString("id-ID"),
-      commitment: "Rp " + commitment.toLocaleString("id-ID"),
-      remaining: "Rp " + (categoryBudget - expense - commitment).toLocaleString("id-ID"),
-      cashBalance: "Rp " + (income - expense).toLocaleString("id-ID"),
+      targetBudget: Number(event.target_budget || 0),
+      categoryBudget,
+      income,
+      expense,
+      commitment,
+      remaining: categoryBudget - expense - commitment,
+      cashBalance: income - expense,
       transactionCount: transactions.length,
     };
     const financeRows = transactions.map(transaction => ({
       type_label: transaction.type === "income" ? "Pemasukan" : "Pengeluaran",
       trx_date: transaction.trx_date,
       description: transaction.description,
-      amount_label: "Rp " + Number(transaction.amount).toLocaleString("id-ID"),
+      amount_label: Number(transaction.amount || 0),
       category_name: transaction.category?.name ?? "Tanpa kategori",
       recorder_name: transaction.recorder?.full_name ?? "Tidak diketahui",
       reference: transaction.reference,
