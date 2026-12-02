@@ -48,7 +48,9 @@ function xmlText(value) {
 
 function xlsxCell(ref, value, style = 1) {
   const styleAttr = style ? ` s="${style}"` : "";
+  if (value && typeof value === "object" && value.formula) return `<c r="${ref}"${styleAttr}><f>${xmlText(value.formula)}</f><v>0</v></c>`;
   if (value == null || value === "") return `<c r="${ref}"${styleAttr}/>`;
+  if (typeof value === "number" && Number.isFinite(value)) return `<c r="${ref}"${styleAttr}><v>${value}</v></c>`;
   return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
 }
 
