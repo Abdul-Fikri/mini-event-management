@@ -566,7 +566,7 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 ## 2 December 2026 — Finance export summary (follow-up PR)
 
 - Add two worksheets: `Ringkasan` and `Riwayat Transaksi`.
-- Summary metrics: event target budget, total category budget, total income, actual expenses, ordered procurement commitment (estimated unit price × quantity), remaining category budget after actual expense and commitment, cash balance (income − expense), and transaction count.
+- Summary metrics: event target budget, total category budget, total income, actual expenses, ordered purchase-type procurement commitment (estimated unit price × quantity; borrowing and inventory are excluded), remaining category budget after actual expense and commitment, cash balance (income − expense), and transaction count.
 - Include category-level budget, actual expense, commitment, and remaining amount. Uncategorized actuals/commitments remain included in overall totals and are shown separately when present.
 - Use event/group-scoped data from transactions, budget categories, and procurement; procurement-generated finance transactions are not double-counted.
 - Exact schema columns/FKs were previously verified against live Supabase. Build/lint, real download, and Excel/LibreOffice open/recovery validation remain pending.
