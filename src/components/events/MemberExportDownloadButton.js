@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Lottie } from "lottie-react";
 
 export default function MemberExportDownloadButton({ eventId, exportType = "members", label = "Data anggota", fallbackFilename = "data-anggota.xlsx" }) {
   const [loading, setLoading] = useState(false);
@@ -52,7 +53,20 @@ export default function MemberExportDownloadButton({ eventId, exportType = "memb
         className="management-card flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-semibold text-[#407BB0] hover:bg-[#F8FAFC] disabled:cursor-wait disabled:opacity-70"
       >
         <span>{loading ? "Menyiapkan Excel..." : label}</span>
-        <span aria-hidden="true">{loading ? "⏳" : "↓ XLSX"}</span>
+        <>
+        {loading ? (
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center">
+            <Lottie
+              src="/animations/loading.json"
+              autoplay
+              loop
+              className="h-full w-full"
+            />
+          </span>
+        ) : (
+          <span aria-hidden="true">↓ XLSX</span>
+        )}
+      </>
       </button>
       {error ? <p role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
