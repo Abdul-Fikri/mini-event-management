@@ -595,3 +595,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Freeze the first row and retain a filterable Excel Table named `ScheduleData`.
 - Note: the single visible Waktu column represents a start–end range; it is formatted as readable zero-padded text because Excel cannot display two independent native time values in one ordinary cell. The date and Urutan columns are native sortable numeric values.
 - Build/lint, actual download, and Excel/LibreOffice open/recovery validation remain pending.
+
+## 3 December 2026 — Susunan Panitia XLSX template alignment (same PR #57)
+
+- Align the existing Susunan Panitia export to the supplied `panggung-susunan-panitia_rapi.xlsx` reference: one `Susunan Panitia` sheet with the exact five columns — Nama anggota, Kontak, Divisi, Jabatan, Tanggung jawab.
+- Match supplied column widths 24/18/20/22/40, Arial 10, navy #1F3864 header with white bold text, thin #BFBFBF borders, 28-point header row, 24-point data rows, hidden gridlines, frozen first row, and filterable `CommitteeData` Excel Table.
+- Keep Kontak as text and center-align it so leading zeroes in phone numbers are preserved; other text columns are left-aligned with the template's indentation.
+- No new export card or separate PR; this updates the existing committee XLSX endpoint in PR #57.
+- Route syntax and generated workbook structure still need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
+
