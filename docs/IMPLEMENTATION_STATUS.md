@@ -578,3 +578,38 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - User supplied `panggung-pengadaan_rapi.xlsx` as the required export reference. The procurement export is being aligned to its single `Pengadaan` sheet, exact 10-column order, widths, Arial 10 typography, navy #1F3864 header, thin black cell borders, row heights, frozen header, hidden gridlines, and `ProcurementData` Excel Table using `TableStyleMedium2`.
 - Quantity and unit prices are native numeric Excel cells; unit prices use an Indonesian Rupiah number format, not preformatted text. Other procurement fields remain text.
 - Current implementation branch: `feat/procurement-xlsx-template`. Syntax and static style structure checked; build/lint, actual endpoint download, and Excel/LibreOffice open validation remain pending.
+
+
+### Daftar Tugas XLSX
+- Export Daftar Tugas mengikuti workbook referensi `panggung-daftar-tugas_rapi.xlsx`: 7 kolom dengan urutan Tugas, Deskripsi, PIC, Deadline, Prioritas, Status, Catatan; header navy #1F3864, font Arial 10, border hitam tipis, lebar kolom sesuai contoh, freeze baris pertama, dan Excel Table/filter `TaskData`.
+- Deadline ditulis sebagai serial tanggal Excel (bukan teks ISO) dengan format `dd mmm yyyy`, sehingga dapat diurutkan sebagai tanggal.
+- Conditional formatting dinamis menggunakan `TODAY()` untuk menandai merah deadline yang sudah lewat saat workbook dibuka, selama status bukan `Selesai`.
+- Prioritas: Tinggi merah, Sedang kuning, Rendah hijau. Status: Selesai hijau, Sedang dikerjakan biru, Belum mulai abu-abu. Status database `todo` ditampilkan sebagai `Belum mulai`.
+- Validasi syntax route lolos; build/lint, download endpoint aktual, dan uji buka di Excel/LibreOffice masih perlu dijalankan.
+
+## 3 December 2026 — Rundown XLSX template alignment (same PR #57)
+
+- Updated the existing Rundown Acara export in the same task-export PR; no separate PR or additional export card.
+- Match the supplied `panggung-rundown_rapi.xlsx` layout: seven columns in this order — Tanggal, Waktu, Agenda, Lokasi, PIC, Catatan, Urutan — with widths 14/18/30/20/18/32/10, Arial 10, navy #1F3864 header with white bold text, thin black cell borders, header row height 30, data row height 22, and left alignment for text / centered date-time-order values.
+- Date is written as an Excel serial with `dd mmm yyyy` number format. The combined Waktu column displays zero-padded start and end times as `HH:mm - HH:mm`. Urutan is written as a numeric Excel cell with integer semantics.
+- Freeze the first row and retain a filterable Excel Table named `ScheduleData`.
+- Note: the single visible Waktu column represents a start–end range; it is formatted as readable zero-padded text because Excel cannot display two independent native time values in one ordinary cell. The date and Urutan columns are native sortable numeric values.
+- Build/lint, actual download, and Excel/LibreOffice open/recovery validation remain pending.
+
+## 3 December 2026 — Susunan Panitia XLSX template alignment (same PR #57)
+
+- Align the existing Susunan Panitia export to the supplied `panggung-susunan-panitia_rapi.xlsx` reference: one `Susunan Panitia` sheet with the exact five columns — Nama anggota, Kontak, Divisi, Jabatan, Tanggung jawab.
+- Match supplied column widths 24/18/20/22/40, Arial 10, navy #1F3864 header with white bold text, thin #BFBFBF borders, 28-point header row, 24-point data rows, hidden gridlines, frozen first row, and filterable `CommitteeData` Excel Table.
+- Keep Kontak as text and center-align it so leading zeroes in phone numbers are preserved; other text columns are left-aligned with the template's indentation.
+- No new export card or separate PR; this updates the existing committee XLSX endpoint in PR #57.
+- Route syntax and generated workbook structure still need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
+
+
+
+## 3 December 2026 — Data Anggota XLSX template alignment (same PR #57)
+
+- Align the existing Data Anggota export to the supplied `panggung-data-anggota_rapi.xlsx` reference: sheet `Data Anggota`, exact columns Nama lengkap, Kontak, Email akun.
+- Match widths 26/18/34, Arial 10, navy #1F3864 header with white bold text, thin #BFBFBF borders, header row height 28, data row height 22, hidden gridlines, frozen first row, and filterable `MemberData` Excel Table.
+- Kontak is written as text with the Excel text number format and centered alignment to preserve leading zeroes. Names and email addresses are left-aligned with the template's indentation.
+- No new export card or separate PR; this updates the existing Data Anggota XLSX endpoint in PR #57.
+- Route syntax and generated workbook structure need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
