@@ -586,3 +586,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Conditional formatting dinamis menggunakan `TODAY()` untuk menandai merah deadline yang sudah lewat saat workbook dibuka, selama status bukan `Selesai`.
 - Prioritas: Tinggi merah, Sedang kuning, Rendah hijau. Status: Selesai hijau, Sedang dikerjakan biru, Belum mulai abu-abu. Status database `todo` ditampilkan sebagai `Belum mulai`.
 - Validasi syntax route lolos; build/lint, download endpoint aktual, dan uji buka di Excel/LibreOffice masih perlu dijalankan.
+
+## 3 December 2026 — Rundown XLSX template alignment (same PR #57)
+
+- Updated the existing Rundown Acara export in the same task-export PR; no separate PR or additional export card.
+- Match the supplied `panggung-rundown_rapi.xlsx` layout: seven columns in this order — Tanggal, Waktu, Agenda, Lokasi, PIC, Catatan, Urutan — with widths 14/18/30/20/18/32/10, Arial 10, navy #1F3864 header with white bold text, thin black cell borders, header row height 30, data row height 22, and left alignment for text / centered date-time-order values.
+- Date is written as an Excel serial with `dd mmm yyyy` number format. The combined Waktu column displays zero-padded start and end times as `HH:mm - HH:mm`. Urutan is written as a numeric Excel cell with integer semantics.
+- Freeze the first row and retain a filterable Excel Table named `ScheduleData`.
+- Note: the single visible Waktu column represents a start–end range; it is formatted as readable zero-padded text because Excel cannot display two independent native time values in one ordinary cell. The date and Urutan columns are native sortable numeric values.
+- Build/lint, actual download, and Excel/LibreOffice open/recovery validation remain pending.
