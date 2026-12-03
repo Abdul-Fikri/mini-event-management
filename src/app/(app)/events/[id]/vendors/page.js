@@ -49,7 +49,7 @@ export default async function EventVendorsPage({ params, searchParams }) {
           eventId={id}
           eventVendors={(eventVendorRows ?? []).map((row) => ({
             ...row,
-            status: row.status === "active" && row.vendor?.status === "active" && row.booking_status !== "cancelled" ? "active" : "archived",
+            status: row.status === "active" && row.vendor?.status === "active" ? "active" : "archived",
           }))}
           availableVendors={availableVendors}
           procurementItems={procurementItems ?? []}
