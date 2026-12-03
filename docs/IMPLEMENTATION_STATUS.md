@@ -613,3 +613,13 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Kontak is written as text with the Excel text number format and centered alignment to preserve leading zeroes. Names and email addresses are left-aligned with the template's indentation.
 - No new export card or separate PR; this updates the existing Data Anggota XLSX endpoint in PR #57.
 - Route syntax and generated workbook structure need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
+
+
+## 3 December 2026 — Vendor Event search, filters, and pagination
+
+- Simplified the Vendor Event page guidance to plain language: users can add vendors available in the group directory and monitor their collaboration status.
+- Added client-side search across vendor name, category, contact, phone, email, event service, and notes.
+- Added independent filters for collaboration status (planned/contacted/booked/completed/cancelled) and event connection status (active/archived).
+- Added five-record pagination using the shared `ListPagination` component. Changing search or filters resets the page to page one.
+- Kept existing event/group-scoped data queries, Server Actions, Procurement/Finance summaries, and status workflows unchanged. No schema, migration, RLS, or production data changes.
+- Static review completed; lint/build and browser interaction testing remain pending.
