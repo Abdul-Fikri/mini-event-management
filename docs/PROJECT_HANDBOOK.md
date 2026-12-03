@@ -505,3 +505,8 @@ Source code mengikuti [Clean Code Standards](CLEAN_CODE_STANDARDS.md): rentang y
 
 ### Master Vendor — status implementasi
 Owner dapat membuka menu Master Vendor untuk membuat, mengedit, mengarsipkan, dan mengaktifkan kembali Vendor grup. Pada form Pengadaan, Vendor aktif dapat dipilih sebagai referensi; nama Vendor tetap disimpan pada supplier snapshot untuk kompatibilitas Finance. Fitur aplikasi sudah ditambahkan pada PR #40, tetapi migration Vendor masih draft dan belum diterapkan ke Supabase. Jangan menganggap fitur siap digunakan pada database sampai migration ditinjau dan diuji.
+
+
+## Format export Excel Pengadaan
+
+Export Pengadaan menggunakan file referensi pengguna `panggung-pengadaan_rapi.xlsx` sebagai acuan tampilan, bukan desain baru. Pertahankan satu sheet bernama `Pengadaan`, urutan 10 kolom: Nama kebutuhan, Spesifikasi, Jumlah, Satuan, Estimasi harga satuan, Harga aktual satuan, PIC, Status, Supplier, Catatan. Lebar kolom berturut-turut 24, 30, 10, 10, 18, 18, 20, 16, 18, 32; header Arial 10 bold putih dengan fill navy #1F3864; body Arial 10 dengan border hitam tipis di semua sisi; tinggi header 30 dan baris data 22; freeze header di A2; sembunyikan gridlines; gunakan Excel Table `ProcurementData` dengan `TableStyleMedium2` dan autofilter. Jumlah harus berupa angka Excel, estimasi/harga aktual harus berupa angka Excel dengan format Rupiah (bukan string yang diawali Rp), dan kolom lainnya mengikuti tipe teks. Saat mengubah export ini, cocokkan kembali hasil dengan file referensi tersebut dan jangan mengubah layout/urutan kolom tanpa persetujuan pengguna.
