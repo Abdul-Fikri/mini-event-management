@@ -604,3 +604,12 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - No new export card or separate PR; this updates the existing committee XLSX endpoint in PR #57.
 - Route syntax and generated workbook structure still need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
 
+
+
+## 3 December 2026 — Data Anggota XLSX template alignment (same PR #57)
+
+- Align the existing Data Anggota export to the supplied `panggung-data-anggota_rapi.xlsx` reference: sheet `Data Anggota`, exact columns Nama lengkap, Kontak, Email akun.
+- Match widths 26/18/34, Arial 10, navy #1F3864 header with white bold text, thin #BFBFBF borders, header row height 28, data row height 22, hidden gridlines, frozen first row, and filterable `MemberData` Excel Table.
+- Kontak is written as text with the Excel text number format and centered alignment to preserve leading zeroes. Names and email addresses are left-aligned with the template's indentation.
+- No new export card or separate PR; this updates the existing Data Anggota XLSX endpoint in PR #57.
+- Route syntax and generated workbook structure need validation; build/lint, actual endpoint download, and Excel/LibreOffice open/recovery validation remain pending.
