@@ -578,3 +578,11 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - User supplied `panggung-pengadaan_rapi.xlsx` as the required export reference. The procurement export is being aligned to its single `Pengadaan` sheet, exact 10-column order, widths, Arial 10 typography, navy #1F3864 header, thin black cell borders, row heights, frozen header, hidden gridlines, and `ProcurementData` Excel Table using `TableStyleMedium2`.
 - Quantity and unit prices are native numeric Excel cells; unit prices use an Indonesian Rupiah number format, not preformatted text. Other procurement fields remain text.
 - Current implementation branch: `feat/procurement-xlsx-template`. Syntax and static style structure checked; build/lint, actual endpoint download, and Excel/LibreOffice open validation remain pending.
+
+
+### Daftar Tugas XLSX
+- Export Daftar Tugas mengikuti workbook referensi `panggung-daftar-tugas_rapi.xlsx`: 7 kolom dengan urutan Tugas, Deskripsi, PIC, Deadline, Prioritas, Status, Catatan; header navy #1F3864, font Arial 10, border hitam tipis, lebar kolom sesuai contoh, freeze baris pertama, dan Excel Table/filter `TaskData`.
+- Deadline ditulis sebagai serial tanggal Excel (bukan teks ISO) dengan format `dd mmm yyyy`, sehingga dapat diurutkan sebagai tanggal.
+- Conditional formatting dinamis menggunakan `TODAY()` untuk menandai merah deadline yang sudah lewat saat workbook dibuka, selama status bukan `Selesai`.
+- Prioritas: Tinggi merah, Sedang kuning, Rendah hijau. Status: Selesai hijau, Sedang dikerjakan biru, Belum mulai abu-abu. Status database `todo` ditampilkan sebagai `Belum mulai`.
+- Validasi syntax route lolos; build/lint, download endpoint aktual, dan uji buka di Excel/LibreOffice masih perlu dijalankan.
