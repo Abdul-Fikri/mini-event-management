@@ -37,7 +37,7 @@ export default async function EventVendorsPage({ params, searchParams }) {
           </div>
           <Link href={`/events/${id}/pengadaan`} className="inline-flex rounded-xl border border-[#D7E5F1] bg-[#EDF4FA] px-3.5 py-2.5 text-sm font-semibold text-[#32628E] hover:bg-[#E5EFF8]">Lihat Pengadaan →</Link>
         </div>
-        <p className="rounded-xl border border-[#DCE8F3] bg-[#F5F9FC] p-3 text-sm text-[#45647F]">Master Vendor adalah direktori informasi grup. Di halaman ini kamu menghubungkan vendor ke event; harga dan transaksi tetap diinput melalui Pengadaan dan Keuangan.</p>
+        <p className="rounded-xl border border-[#DCE8F3] bg-[#F5F9FC] p-3 text-sm text-[#45647F]">Kelola vendor yang terlibat dalam event ini. Tambahkan vendor dari daftar yang tersedia, lalu pantau status kerja samanya di sini.</p>
       </header>
       {missingMigration ? (
         <Alert>Fitur Vendor Event membutuhkan migration <code>event_vendor_associations</code>. Terapkan migration sebelum menghubungkan Vendor ke event.</Alert>
