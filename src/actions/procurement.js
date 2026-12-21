@@ -1,8 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireGroup } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { requireEventAccess } from "@/lib/auth";
 import { procurementFields,procurementSchema } from "@/lib/validators/procurement";
 import { fieldErrors,readForm } from "@/lib/validators/helpers";
 import { getEventReturnPath } from "@/lib/events/return-path";
@@ -15,8 +14,14 @@ const procurementTypes=new Set(["purchase","borrow","inventory","sponsor"]);
 function procurementPaths(eventId,returnPath){
  revalidatePath("/events/"+eventId);
  revalidatePath("/events/"+eventId+"/pengadaan");
+ revalidatePath("/events/"+eventId+"/pengadaan/all");
  revalidatePath("/events/"+eventId+"/keuangan");
  revalidatePath("/events/"+eventId+"/sponsors");
+ revalidatePath("/panitia/events/"+eventId);
+ revalidatePath("/panitia/events/"+eventId+"/pengadaan");
+ revalidatePath("/panitia/events/"+eventId+"/pengadaan/all");
+ revalidatePath("/panitia/events/"+eventId+"/keuangan");
+ revalidatePath("/panitia/events/"+eventId+"/sponsors");
  if(returnPath)revalidatePath(returnPath);
 }
 
@@ -41,14 +46,16 @@ function validateTypeAndExpense(parsed,hasLinkedExpense,values){
 }
 
 export async function saveProcurementItem(eventId,itemId,_prev,formData){
- const {group}=await requireGroup();
- const returnPath=getEventReturnPath(eventId,formData);
+ const access=await requireEventAccess(eventId);
+ if(!access)return {...empty,message:"Event tidak ditemukan atau Anda tidak memiliki akses."};
+ const {groupId,role,supabase}=access;
+ const group={id:groupId};
+ const returnPath=getEventReturnPath(eventId,formData,(role==="panitia"?"/panitia/events/":"/events/")+eventId);
  const values=readForm(formData,procurementFields);
  const parsed=procurementSchema.safeParse(values);
  if(!parsed.success)return {...empty,message:"Periksa kembali data kebutuhan perlengkapan.",errors:fieldErrors(parsed.error),values};
  if(!procurementTypes.has(parsed.data.procurement_type))return {...empty,message:"Jenis pengadaan tidak valid.",values};
 
- const supabase=await createClient();
  const {data:event}=await supabase.from("events").select("id").eq("id",eventId).eq("group_id",group.id).maybeSingle();
  if(!event)return {...empty,message:"Event tidak ditemukan.",values};
 
@@ -159,12 +166,14 @@ export async function saveProcurementItem(eventId,itemId,_prev,formData){
 }
 
 export async function markProcurementReturned(formData){
- const {group}=await requireGroup();
  const eventId=String(formData.get("event_id")||"");
  const itemId=String(formData.get("item_id")||"");
  if(!eventId||!itemId)return;
- const returnPath=getEventReturnPath(eventId,formData);
- const supabase=await createClient();
+ const access=await requireEventAccess(eventId);
+ if(!access)throw new Error("Akses ditolak.");
+ const {groupId,role,supabase}=access;
+ const group={id:groupId};
+ const returnPath=getEventReturnPath(eventId,formData,(role==="panitia"?"/panitia/events/":"/events/")+eventId);
  const {data:item,error:readError}=await supabase.from("procurement_items").select("id,procurement_type,status,returned_at").eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
  if(readError||!item)redirect(`${returnPath}?procurement_error=item_not_found`);
  if(item.procurement_type!=="borrow"||item.status!=="ready")redirect(`${returnPath}?procurement_error=not_returnable`);
@@ -179,12 +188,14 @@ export async function markProcurementReturned(formData){
 }
 
 export async function syncProcurementItemToFinance(formData){
- const {group}=await requireGroup();
  const eventId=String(formData.get("event_id")||"");
  const itemId=String(formData.get("item_id")||"");
  if(!eventId||!itemId)return;
- const returnPath=getEventReturnPath(eventId,formData);
- const supabase=await createClient();
+ const access=await requireEventAccess(eventId);
+ if(!access)throw new Error("Akses ditolak.");
+ const {groupId,role,supabase}=access;
+ const group={id:groupId};
+ const returnPath=getEventReturnPath(eventId,formData,(role==="panitia"?"/panitia/events/":"/events/")+eventId);
  const {data:item,error:itemError}=await supabase.from("procurement_items").select("id,procurement_type,status,actual_unit_price,purchased_date").eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id).maybeSingle();
  if(itemError)redirect(`${returnPath}?procurement_error=sync_failed`);
  if(!item)redirect(`${returnPath}?procurement_error=item_not_found`);
@@ -206,12 +217,14 @@ export async function syncProcurementItemToFinance(formData){
 }
 
 export async function deleteProcurementItem(formData){
- const {group}=await requireGroup();
  const eventId=String(formData.get("event_id")||"");
  const itemId=String(formData.get("item_id")||"");
  if(!eventId||!itemId)return;
- const returnPath=getEventReturnPath(eventId,formData);
- const supabase=await createClient();
+ const access=await requireEventAccess(eventId);
+ if(!access)throw new Error("Akses ditolak.");
+ const {groupId,role,supabase}=access;
+ const group={id:groupId};
+ const returnPath=getEventReturnPath(eventId,formData,(role==="panitia"?"/panitia/events/":"/events/")+eventId);
  const {error}=await supabase.from("procurement_items").delete().eq("id",itemId).eq("event_id",eventId).eq("group_id",group.id);
  if(error)throw new Error("Data perlengkapan gagal dihapus.");
  procurementPaths(eventId,returnPath);

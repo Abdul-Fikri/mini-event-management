@@ -13,6 +13,8 @@ const VARIANTS = {
     "bg-[#407BB0] text-white hover:bg-[#32628E] focus-visible:outline-[#407BB0]",
   iceSecondary:
     "border border-[#DCE5EE] bg-white text-[#456B8E] hover:bg-[#F5F8FC] focus-visible:outline-[#9AB7D0]",
+  success:
+    "bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:outline-emerald-700",
 };
 
 export function Button({

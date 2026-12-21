@@ -2,141 +2,176 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireGroup } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { requireEventAccess } from "@/lib/auth";
+import { getEventReturnPath } from "@/lib/events/return-path";
+import { readForm } from "@/lib/validators/helpers";
+import {
+  addEventVendorSchema,
+  buildEventVendorStatusPayload,
+  eventVendorIdSchema,
+  setEventVendorStatusSchema,
+  updateEventVendorBookingStatusSchema,
+} from "@/lib/validators/event-vendor";
 
-const bookingStatuses = new Set(["planned", "contacted", "booked", "completed", "cancelled"]);
-const eventVendorPath = (eventId) => "/events/" + eventId + "/vendors";
+const eventVendorPath = (eventId, role = "owner") =>
+  (role === "panitia" ? "/panitia/events/" : "/events/") + eventId + "/vendors";
 
 function refreshEventVendorPaths(eventId) {
-  revalidatePath(eventVendorPath(eventId));
+  revalidatePath("/events/" + eventId + "/vendors");
   revalidatePath("/events/" + eventId);
   revalidatePath("/events/" + eventId + "/pengadaan");
   revalidatePath("/events/" + eventId + "/pengadaan/all");
   revalidatePath("/events/" + eventId + "/keuangan");
+  revalidatePath("/panitia/events/" + eventId + "/vendors");
+  revalidatePath("/panitia/events/" + eventId);
+  revalidatePath("/panitia/events/" + eventId + "/pengadaan");
+  revalidatePath("/panitia/events/" + eventId + "/pengadaan/all");
+  revalidatePath("/panitia/events/" + eventId + "/keuangan");
 }
 
 export async function addVendorToEvent(formData) {
-  const { owner, group } = await requireGroup();
-  const eventId = String(formData.get("event_id") || "");
-  const vendorId = String(formData.get("vendor_id") || "");
-  const service = String(formData.get("service_snapshot") || "").trim();
-  const notes = String(formData.get("notes") || "").trim();
+  const eventIdCheck = eventVendorIdSchema.safeParse(String(formData.get("event_id") || ""));
+  if (!eventIdCheck.success) return;
+  const eventId = eventIdCheck.data;
+  const access = await requireEventAccess(eventId);
+  if (!access) redirect("/panitia");
+  const { user, groupId, role, supabase } = access;
+  const returnPath = getEventReturnPath(eventId, formData, eventVendorPath(eventId, role));
 
-  if (!eventId || !vendorId || service.length > 300 || notes.length > 1000) {
-    redirect(eventVendorPath(eventId) + "?vendor_event_error=invalid");
+  const parsed = addEventVendorSchema.safeParse(
+    readForm(formData, ["event_id", "vendor_id", "service_snapshot", "notes"])
+  );
+  if (!parsed.success) {
+    redirect(returnPath + "?vendor_event_error=invalid");
   }
 
-  const supabase = await createClient();
   const { data: event } = await supabase
     .from("events")
     .select("id")
     .eq("id", eventId)
-    .eq("group_id", group.id)
+    .eq("group_id", groupId)
     .maybeSingle();
-  if (!event) redirect("/events");
+  if (!event) redirect(role === "panitia" ? "/panitia" : "/events");
 
   const { data: vendor, error: vendorError } = await supabase
     .from("vendors")
     .select("id,status")
-    .eq("id", vendorId)
-    .eq("group_id", group.id)
+    .eq("id", parsed.data.vendor_id)
+    .eq("group_id", groupId)
     .maybeSingle();
   if (vendorError || !vendor || vendor.status !== "active") {
-    redirect(eventVendorPath(eventId) + "?vendor_event_error=vendor_unavailable");
+    redirect(returnPath + "?vendor_event_error=vendor_unavailable");
   }
 
   const { error } = await supabase.from("event_vendors").insert({
-    group_id: group.id,
+    group_id: groupId,
     event_id: eventId,
-    vendor_id: vendorId,
-    service_snapshot: service || null,
-    notes: notes || null,
-    created_by: owner.id,
+    vendor_id: parsed.data.vendor_id,
+    service_snapshot: parsed.data.service_snapshot,
+    notes: parsed.data.notes,
+    created_by: user.id,
   });
 
   if (error) {
     console.error("[addVendorToEvent]", error.code, error.message);
-    redirect(eventVendorPath(eventId) + (error.code === "23505" ? "?vendor_event_error=already_added" : "?vendor_event_error=save_failed"));
+    redirect(
+      returnPath +
+        (error.code === "23505"
+          ? "?vendor_event_error=already_added"
+          : "?vendor_event_error=save_failed")
+    );
   }
 
   refreshEventVendorPaths(eventId);
-  redirect(eventVendorPath(eventId));
+  redirect(returnPath);
 }
 
 export async function updateEventVendorBookingStatus(formData) {
-  const { group } = await requireGroup();
-  const eventId = String(formData.get("event_id") || "");
-  const eventVendorId = String(formData.get("event_vendor_id") || "");
-  const bookingStatus = String(formData.get("booking_status") || "");
-  if (!eventId || !eventVendorId || !bookingStatuses.has(bookingStatus)) return;
+  const parsed = updateEventVendorBookingStatusSchema.safeParse(
+    readForm(formData, ["event_id", "event_vendor_id", "booking_status"])
+  );
+  if (!parsed.success) return;
 
-  const supabase = await createClient();
+  const { event_id: eventId, event_vendor_id: eventVendorId, booking_status: bookingStatus } =
+    parsed.data;
+  const access = await requireEventAccess(eventId);
+  if (!access) redirect("/panitia");
+  const { groupId, role, supabase } = access;
+  const returnPath = getEventReturnPath(eventId, formData, eventVendorPath(eventId, role));
+
   const { data, error } = await supabase
     .from("event_vendors")
     .update({ booking_status: bookingStatus })
     .eq("id", eventVendorId)
     .eq("event_id", eventId)
-    .eq("group_id", group.id)
+    .eq("group_id", groupId)
     .select("id")
     .maybeSingle();
 
   if (error || !data) {
     console.error("[updateEventVendorBookingStatus]", error?.code, error?.message);
-    redirect(eventVendorPath(eventId) + "?vendor_event_error=save_failed");
+    redirect(returnPath + "?vendor_event_error=save_failed");
   }
 
   refreshEventVendorPaths(eventId);
-  redirect(eventVendorPath(eventId));
+  redirect(returnPath);
 }
 
 export async function setEventVendorStatus(formData) {
-  const { group } = await requireGroup();
-  const eventId = String(formData.get("event_id") || "");
-  const eventVendorId = String(formData.get("event_vendor_id") || "");
-  const status = String(formData.get("status") || "");
-  if (!eventId || !eventVendorId || !["active", "archived"].includes(status)) return;
+  const parsed = setEventVendorStatusSchema.safeParse(
+    readForm(formData, ["event_id", "event_vendor_id", "status"])
+  );
+  if (!parsed.success) return;
 
-  const supabase = await createClient();
+  const { event_id: eventId, event_vendor_id: eventVendorId, status } = parsed.data;
+  const access = await requireEventAccess(eventId);
+  if (!access) redirect("/panitia");
+  const { groupId, role, supabase } = access;
+  const returnPath = getEventReturnPath(eventId, formData, eventVendorPath(eventId, role));
+
   let association = null;
   if (status === "active") {
-    const { data: currentAssociation } = await supabase
+    const { data: currentAssociation, error: associationError } = await supabase
       .from("event_vendors")
       .select("vendor_id,booking_status")
       .eq("id", eventVendorId)
       .eq("event_id", eventId)
-      .eq("group_id", group.id)
+      .eq("group_id", groupId)
       .maybeSingle();
+    if (associationError || !currentAssociation) {
+      if (associationError) {
+        console.error("[setEventVendorStatus:lookup]", associationError.code, associationError.message);
+      }
+      redirect(returnPath + "?vendor_event_error=save_failed");
+    }
     association = currentAssociation;
-    if (!association) redirect(eventVendorPath(eventId) + "?vendor_event_error=save_failed");
-    const { data: vendor } = await supabase
+
+    const { data: vendor, error: vendorError } = await supabase
       .from("vendors")
       .select("status")
       .eq("id", association.vendor_id)
-      .eq("group_id", group.id)
+      .eq("group_id", groupId)
       .maybeSingle();
-    if (!vendor || vendor.status !== "active") {
-      redirect(eventVendorPath(eventId) + "?vendor_event_error=vendor_unavailable");
+    if (vendorError || !vendor || vendor.status !== "active") {
+      redirect(returnPath + "?vendor_event_error=vendor_unavailable");
     }
   }
-  const updatePayload = { status };
-  if (status === "active" && association?.booking_status === "cancelled") {
-    updatePayload.booking_status = "planned";
-  }
+
+  const updatePayload = buildEventVendorStatusPayload(status, association);
   const { data, error } = await supabase
     .from("event_vendors")
     .update(updatePayload)
     .eq("id", eventVendorId)
     .eq("event_id", eventId)
-    .eq("group_id", group.id)
+    .eq("group_id", groupId)
     .select("id")
     .maybeSingle();
 
   if (error || !data) {
     console.error("[setEventVendorStatus]", error?.code, error?.message);
-    redirect(eventVendorPath(eventId) + "?vendor_event_error=save_failed");
+    redirect(returnPath + "?vendor_event_error=save_failed");
   }
 
   refreshEventVendorPaths(eventId);
-  redirect(eventVendorPath(eventId));
+  redirect(returnPath);
 }

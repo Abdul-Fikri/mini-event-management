@@ -1,19 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { addVendorToEvent, setEventVendorStatus, updateEventVendorBookingStatus } from "@/actions/event-vendors";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import ListPagination from "@/components/ui/ListPagination";
+import {
+  EVENT_VENDOR_BOOKING_LABELS,
+  EVENT_VENDOR_ERROR_MESSAGES,
+  EVENT_VENDOR_STATUS_LABELS,
+} from "@/lib/validators/event-vendor";
 
-const bookingLabels = {
-  planned: "Direncanakan",
-  contacted: "Sudah dihubungi",
-  booked: "Sudah disepakati",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-};
+const bookingLabels = EVENT_VENDOR_BOOKING_LABELS;
 const currency = (value) => new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",
@@ -27,7 +27,10 @@ export default function EventVendorManager({
   procurementItems,
   financeTransactions,
   errorCode = "",
+  eventBasePath = `/events/${eventId}`,
+  isPanitia = false,
 }) {
+  const returnTo = `${eventBasePath}/vendors`;
   const [search, setSearch] = useState("");
   const [bookingFilter, setBookingFilter] = useState("all");
   const [connectionFilter, setConnectionFilter] = useState("all");
@@ -65,12 +68,7 @@ export default function EventVendorManager({
   }, [eventVendors, search, bookingFilter, connectionFilter]);
   const totalPages = Math.max(1, Math.ceil(filteredVendors.length / pageSize));
   const visibleVendors = filteredVendors.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const message = {
-    already_added: "Vendor ini sudah ditambahkan ke event.",
-    vendor_unavailable: "Vendor tidak tersedia atau sudah diarsipkan di Master Vendor. Aktifkan kembali Master Vendor terlebih dahulu.",
-    invalid: "Periksa kembali data Vendor Event. Layanan maksimal 300 karakter dan catatan maksimal 1.000 karakter.",
-    save_failed: "Vendor Event gagal disimpan. Muat ulang halaman dan coba lagi.",
-  }[errorCode];
+  const message = EVENT_VENDOR_ERROR_MESSAGES[errorCode];
 
   return (
     <div className="space-y-5">
@@ -85,6 +83,7 @@ export default function EventVendorManager({
         {availableVendors.length ? (
           <form action={addVendorToEvent} className="space-y-3">
             <input type="hidden" name="event_id" value={eventId} />
+            <input type="hidden" name="return_to" value={returnTo} />
             <div>
               <label htmlFor="event-vendor-select" className="mb-1.5 block text-sm font-medium text-slate-700">Master Vendor</label>
               <select id="event-vendor-select" name="vendor_id" required defaultValue="" className="block w-full rounded-xl border border-[#D8E3ED] bg-white px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#8FB0CE] focus:outline-none focus:ring-2 focus:ring-[#8FB0CE]/20">
@@ -94,7 +93,7 @@ export default function EventVendorManager({
             </div>
             <TextField id="event-vendor-service" name="service_snapshot" label="Layanan untuk event (opsional)" hint="Contoh: konsumsi peserta, sewa sound system, dekorasi panggung." />
             <TextField id="event-vendor-notes" name="notes" label="Catatan event (opsional)" multiline />
-            <Button type="submit">Tambahkan Vendor ke Event</Button>
+            <Button type="submit" pendingText="Menambahkan…">Tambahkan Vendor ke Event</Button>
           </form>
         ) : (
           <div className="rounded-xl border border-dashed border-[#D8E3ED] bg-[#F8FAFC] p-4">
@@ -104,7 +103,7 @@ export default function EventVendorManager({
             <p className="mt-1 text-sm text-slate-600">
               {eventVendors.length ? "Jika membutuhkan vendor lain, tambahkan informasi vendor baru di direktori grup." : "Tambahkan informasi Vendor di direktori grup terlebih dahulu, lalu kembali ke event ini."}
             </p>
-            <Link href="/vendors" className="mt-3 inline-flex text-sm font-semibold text-[#407BB0] hover:underline">Buka Master Vendor →</Link>
+            {!isPanitia ? <Link href="/vendors" className="mt-3 inline-flex text-sm font-semibold text-[#407BB0] hover:underline">Buka Master Vendor →</Link> : null}
           </div>
         )}
       </section>
@@ -151,8 +150,8 @@ export default function EventVendorManager({
                   className="block w-full rounded-xl border border-[#D8E3ED] bg-white px-3 py-2.5 text-sm text-[#1E293B]"
                 >
                   <option value="all">Semua vendor</option>
-                  <option value="active">Terhubung</option>
-                  <option value="archived">Diarsipkan di event</option>
+                  <option value="active">{EVENT_VENDOR_STATUS_LABELS.active}</option>
+                  <option value="archived">{EVENT_VENDOR_STATUS_LABELS.archived}</option>
                 </select>
               </div>
             </div>
@@ -169,7 +168,7 @@ export default function EventVendorManager({
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-slate-900">{vendor?.name ?? "Vendor"}</h3>
                         <span className={eventVendor.status === "active" ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700" : "rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"}>
-                          {eventVendor.status === "active" ? "Terhubung" : "Diarsipkan di event"}
+                          {EVENT_VENDOR_STATUS_LABELS[eventVendor.status] ?? eventVendor.status}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-600">{vendor?.category || "Kategori belum diisi"}{vendor?.contact_name ? " · " + vendor.contact_name : ""}</p>
@@ -179,9 +178,10 @@ export default function EventVendorManager({
                     </div>
                     <form action={setEventVendorStatus}>
                       <input type="hidden" name="event_id" value={eventId} />
+                      <input type="hidden" name="return_to" value={returnTo} />
                       <input type="hidden" name="event_vendor_id" value={eventVendor.id} />
                       <input type="hidden" name="status" value={eventVendor.status === "active" ? "archived" : "active"} />
-                      <Button type="submit" variant="secondary">{eventVendor.status === "active" ? "Keluarkan dari event" : "Aktifkan kembali"}</Button>
+                      <Button type="submit" variant="secondary" pendingText={eventVendor.status === "active" ? "Mengarsipkan…" : "Mengaktifkan…"}>{eventVendor.status === "active" ? "Keluarkan dari event" : "Aktifkan kembali"}</Button>
                     </form>
                   </div>
 
@@ -195,14 +195,15 @@ export default function EventVendorManager({
                     <span className="text-xs text-slate-500">Status kerja sama</span>
                     <form action={updateEventVendorBookingStatus} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="event_id" value={eventId} />
+                      <input type="hidden" name="return_to" value={returnTo} />
                       <input type="hidden" name="event_vendor_id" value={eventVendor.id} />
                       <select name="booking_status" defaultValue={eventVendor.booking_status} aria-label={"Status kerja sama " + (vendor?.name ?? "Vendor")} className="rounded-lg border border-[#D8E3ED] bg-white px-3 py-2 text-xs text-slate-700">
                         {Object.entries(bookingLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
-                      <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs">Simpan status</Button>
+                      <Button type="submit" variant="secondary" pendingText="Menyimpan…" className="px-3 py-1.5 text-xs">Simpan status</Button>
                     </form>
                   </div>
-                  <p className="text-xs text-slate-500">Harga, jumlah, dan transaksi tetap dikelola di <Link className="font-semibold text-[#407BB0] hover:underline" href={`/events/${eventId}/pengadaan`}>Pengadaan</Link> dan <Link className="font-semibold text-[#407BB0] hover:underline" href={`/events/${eventId}/keuangan`}>Keuangan</Link>.</p>
+                  <p className="text-xs text-slate-500">Harga, jumlah, dan transaksi tetap dikelola di <Link className="font-semibold text-[#407BB0] hover:underline" href={`${eventBasePath}/pengadaan`}>Pengadaan</Link> dan <Link className="font-semibold text-[#407BB0] hover:underline" href={`${eventBasePath}/keuangan`}>Keuangan</Link>.</p>
                 </article>
               );
             }) : (

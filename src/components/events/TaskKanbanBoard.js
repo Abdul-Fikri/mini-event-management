@@ -68,19 +68,20 @@ const PRIORITIES = {
   high: { label: "Tinggi", className: "bg-rose-100 text-rose-800" },
 };
 
-export default function TaskKanbanBoard({ eventId, tasks, members }) {
+export default function TaskKanbanBoard({ eventId, tasks, members, eventBasePath = `/events/${eventId}` }) {
   const [boardTasks, setBoardTasks] = useState(tasks);
+  const [prevTasks, setPrevTasks] = useState(tasks);
+  if (prevTasks !== tasks) {
+    setPrevTasks(tasks);
+    setBoardTasks(tasks);
+  }
   const [activeTask, setActiveTask] = useState(null);
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dropTargetStatus, setDropTargetStatus] = useState(null);
   const [pendingTaskIds, setPendingTaskIds] = useState(() => new Set());
   const pendingTaskIdsRef = useRef(new Set());
   const [feedback, setFeedback] = useState("");
-  const basePath = `/events/${eventId}/tugas`;
-
-  useEffect(() => {
-    setBoardTasks(tasks);
-  }, [tasks]);
+  const basePath = `${eventBasePath}/tugas`;
   const memberById = new Map(members.map((member) => [member.id, member]));
 
   async function changeTaskStatus(taskId, nextStatus) {

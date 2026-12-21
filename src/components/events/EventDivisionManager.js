@@ -240,15 +240,9 @@ export default function EventDivisionManager({
         </div>
       ) : (
         <p className="rounded-2xl border border-dashed border-[#D2E0ED] bg-[#F8FBFF] p-5 text-center text-sm text-[#64748B]">
-          Belum ada divisi. Tambahkan divisi terlebih dahulu agar bisa dipilih pada form penugasan panitia.
+          Belum ada divisi untuk event ini. Tambahkan divisi terlebih dahulu agar bisa dipilih pada form penugasan panitia.
         </p>
       )}
-
-      {divisions.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#D2E0ED] bg-[#F8FBFF] p-5 text-center text-sm text-[#64748B]">
-          Belum ada divisi untuk event ini. Gunakan tombol Tambah divisi di atas untuk membuat divisi pertama.
-        </p>
-      ) : null}
       <Modal
         open={Boolean(activeDivision)}
         onClose={() => setActiveDivision(null)}

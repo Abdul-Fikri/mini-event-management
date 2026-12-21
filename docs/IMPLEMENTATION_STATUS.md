@@ -623,3 +623,58 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Added five-record pagination using the shared `ListPagination` component. Changing search or filters resets the page to page one.
 - Kept existing event/group-scoped data queries, Server Actions, Procurement/Finance summaries, and status workflows unchanged. No schema, migration, RLS, or production data changes.
 - Static review completed; lint/build and browser interaction testing remain pending.
+
+## 11 December 2026 — Keuangan: Guard Transaksi Sponsor & Roster Pencatat Event
+
+- Memperbaiki konsistensi `FinanceSection.js`: transaksi yang terhubung ke penerimaan Sponsor (`sponsor_receipt_id`) kini berstatus baca-saja di Keuangan (tombol Edit/Hapus disembunyikan dan diarahkan ke halaman Sponsor Event), serta pesan error `sponsor_managed` ditampilkan pada halaman utama Keuangan maupun `/keuangan/transactions`.
+- Menyelaraskan dropdown `Dicatat oleh` pada seluruh halaman Keuangan Owner dan Panitia (`page`, `transactions`, `categories`) melalui helper `src/lib/events/get-finance-data.js` agar hanya menampilkan anggota yang terdaftar di `event_members` sesuai validasi server `saveTransaction`, sambil tetap mempertahankan nama pencatat lama pada riwayat transaksi.
+- Mengekstrak kalkulasi dan klasifikasi sumber transaksi ke `src/lib/events/finance.js` serta menambahkan unit test pada `tests/finance-helpers.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 2: Refactor Modul Ekspor XLSX & Unit Tests
+
+- Memecah `src/app/api/events/[id]/export/[type]/route.js` dari 726 baris menjadi 141 baris agar mematuhi batas maksimal 600 baris pada `docs/CLEAN_CODE_STANDARDS.md`.
+- Mengekstrak utilitas ZIP/XML, builder workbook (Data Anggota, Susunan Panitia, Rundown Acara, Daftar Tugas, Pengadaan, Keuangan), agregasi ringkasan Keuangan, serta konfigurasi/mapper ke `src/lib/exports/` (`xlsx.js`, `workbooks-core.js`, `finance-workbook.js`, `event-export-config.js`) tanpa mengubah kontrak HTTP, otorisasi Owner/Panitia, header cache, nama sheet/tabel, rumus, maupun styling XLSX.
+- Memperluas `tests/export-helpers.test.mjs` untuk memverifikasi isi ZIP/XML semua workbook, escaping karakter khusus XML, proteksi formula CSV, serial tanggal Excel, conditional formatting tugas, dan agregasi ringkasan Keuangan. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 3: Penguatan Validasi Sponsor & Audit UI
+
+- Mengekstrak konstanta status/tipe, helper tanggal kalender & nominal/jumlah, schema Zod, serta guard kelayakan penerimaan dana ke `src/lib/validators/sponsor.js` selaras dengan constraint SQL `event_sponsor_management` dan `sponsor_receipt_limit_guard`.
+- Memperketat `src/actions/event-sponsors.js`: validasi allowlist status kontribusi, validasi tanggal kalender `due_date` dan batas `quantity` pada benefit, penolakan nilai nominal kosong, pemblokiran penerimaan dana pada kontribusi `cancelled` (`contribution_cancelled`), serta pemetaan kode `23514` ke `over_receipt` tanpa membocorkan detail DB.
+- Memperbarui `src/components/events/EventSponsorManager.js`: memakai konstanta label tunggal dari `sponsor.js`, menambahkan pesan error `contribution_cancelled`, dan mengubah tanggal default penerimaan dana dari UTC ke `getTodayJakartaDate()` (Asia/Jakarta). Tidak ada perubahan schema/migration database.
+- Menambahkan unit test pada `tests/sponsor-validators.test.mjs`. Rekomendasi lanjutan: pencarian, filter status, pagination 5 item, dan form modal pada Sponsor Event agar selaras dengan Vendor Event.
+
+## 21 December 2026 — Batch 4: UX Sponsor Event (Pencarian, Filter, Pagination, Modal, Catatan Benefit)
+
+- Mengekstrak helper murni daftar sponsor (`filterSponsors`, `paginateItems`, `summarizeEventSponsors`, `SPONSOR_ERROR_MESSAGES`) ke `src/lib/events/sponsors.js`.
+- Memecah kartu sponsor ke `src/components/events/EventSponsorCard.js` dan memperbarui `src/components/events/EventSponsorManager.js` menjadi Client Component selaras pola `EventVendorManager.js`: pencarian case-insensitive (nama, kontak, paket, email, telepon, catatan), filter status berdasarkan `SPONSOR_STATUSES`, tombol Reset, pagination 5 item dengan `ListPagination` (otomatis kembali ke halaman 1 saat query/filter berubah), serta dialog modal `+ Tambah Sponsor` dengan `Modal`.
+- Menambahkan field opsional `notes` pada form **Tambah benefit** dan menampilkan `benefit.notes` yang tersimpan (sesuai kolom `sponsor_benefits.notes` dan `sponsorBenefitSchema`). Kesamaan alur Owner & Panitia, alert error (`contribution_cancelled`, `over_receipt`), serta tanggal default `getTodayJakartaDate()` tetap dipertahankan.
+- Menambahkan unit test pada `tests/sponsor-list.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 5: Penguatan Validasi Vendor Event & Sinkronisasi Label
+
+- Mengekstrak allowlist status, label, pesan error, schema Zod, dan helper `buildEventVendorStatusPayload` ke `src/lib/validators/event-vendor.js` selaras dengan constraint SQL `event_vendor_associations`.
+- Memperketat `src/actions/event-vendors.js`: validasi UUID untuk `event_id`, `vendor_id`, dan `event_vendor_id` sebelum query database, batas panjang `service_snapshot` (300) dan `notes` (1.000), allowlist `booking_status` dan `status`, serta error handling aman dengan paritas Owner/Panitia (`requireEventAccess`).
+- Menyelaraskan `src/components/events/EventVendorManager.js` untuk memakai `EVENT_VENDOR_BOOKING_LABELS`, `EVENT_VENDOR_STATUS_LABELS`, dan `EVENT_VENDOR_ERROR_MESSAGES` dari sumber tunggal `event-vendor.js`.
+- Menambahkan unit test pada `tests/event-vendor-validators.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 6: Konsolidasi Roster Event & Status Pending Form
+
+- Membuat helper terpusat `src/lib/events/get-event-roster.js` untuk deduplikasi ID `event_members`, pemisahan `activeMembers` (dropdown PIC/penanggung jawab/pencatat) dari `members` (gabungan dengan `historicalMemberIds` opsional), pengurutan nama `id-ID`, penggunaan ulang `assignments` agar tidak menambah round trip DB, serta penanganan error query eksplisit.
+- Mengonsolidasikan 12 route Owner & Panitia (`rundown`, `rundown/all`, `tugas`, `tugas/all`, `pengadaan`, `pengadaan/all`) serta `src/lib/events/get-finance-data.js` agar memakai `getEventRoster` dengan pemeriksaan error query utama.
+- Menambahkan varian `success` pada `src/components/ui/Button.js` (yang sudah terhubung ke `useFormStatus` dan `AppLoadingProvider`), memigrasikan 5 tombol submit pada `EventSponsorCard.js` ke `<Button>`, serta menambahkan `pendingText` kontekstual di `EventSponsorManager.js` dan `EventVendorManager.js` untuk mencegah double submit.
+- Menambahkan unit test `tests/event-roster.test.mjs` (4 test). Verifikasi aktual: `npm test` 37/37 pass, `npm run lint` exit 0, `npm run build` exit 0 (19/19 halaman statis). Tidak ada perubahan schema/migration database.
+
+## Rekapitulasi Riwayat Batch 1–6 & Next Plan
+
+| Batch | Waktu Aktual (WIB) | Ringkasan | Verifikasi Aktual |
+| --- | --- | --- | --- |
+| Batch 1 | 2026-12-11 09:53:31–09:57:26 | Baseline hijau (HEAD `dffaefd`, 2 draft SQL migration belum di-apply); Finance Sponsor-Link Guard & Event-Scoped Recorder Roster (16 file + `tests/finance-helpers.test.mjs`). | `npm test` 14/14 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 2 | 2026-12-21 08:32:04–08:35:11 | Refactor ekspor XLSX `route.js` (726 → 141 baris) ke `src/lib/exports/` + perluasan `tests/export-helpers.test.mjs`. | `npm test` 18/18 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 3 | 2026-12-21 08:35:58–08:37:52 | Penguatan validasi server Sponsor (`src/lib/validators/sponsor.js`, `src/actions/event-sponsors.js`, `EventSponsorManager.js`, `tests/sponsor-validators.test.mjs`). | `npm test` 25/25 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 4 | 2026-12-21 08:38:36–08:40:17 | UX Sponsor Event (`src/lib/events/sponsors.js`, `EventSponsorCard.js`, `EventSponsorManager.js`: search, filter status, pagination 5 item, Modal, `notes` benefit, `tests/sponsor-list.test.mjs`). | `npm test` 29/29 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 5 | 2026-12-21 08:41:11–08:42:46 | Penguatan validasi Zod Vendor Event (`src/lib/validators/event-vendor.js`, `src/actions/event-vendors.js`, `EventVendorManager.js`, `tests/event-vendor-validators.test.mjs`). | `npm test` 33/33 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 6 | 2026-12-21 09:47:13–09:49:40 | Konsolidasi roster `event_members` (`src/lib/events/get-event-roster.js`, 12 route rundown/tugas/pengadaan Owner & Panitia, `get-finance-data.js`), feedback pending `useFormStatus` (`Button.js`, `EventSponsorCard.js`, `EventSponsorManager.js`, `EventVendorManager.js`), `tests/event-roster.test.mjs`. | `npm test` 37/37 pass, lint exit 0, build exit 0 (19/19 pages) |
+
+**Next Plan:**
+- **Batch 7+:** Audit validasi UUID/Zod dan tambah unit test untuk `src/actions/schedule.js`, `src/actions/tasks.js`, `src/actions/procurement.js`, `src/lib/validators/schedule.js`, `src/lib/validators/task.js`, dan `src/actions/event-divisions.js`; audit error handling query yang tersisa; tinjau pemecahan file >300 baris (`ProcurementForm.js`, `EventCommitteeList.js`, `EventForm.js`, `TaskKanbanBoard.js`, `EventSponsorCard.js`); serta verifikasi E2E/staging dan pembukaan 6 file XLSX di Excel/LibreOffice setelah migration diterapkan.
+- **Menunggu persetujuan Owner:** (1) review & apply 2 draft SQL migration di Supabase (`20261211091000_fix_sponsor_receipt_and_procurement_trigger.sql` & `20261211091500_panitia_full_access_rls.sql`) sebelum E2E/production; (2) persetujuan `git commit` / membuka PR dari `mini-event-management-dev`. Siklus otomatis berhenti di Batch 6.

@@ -55,3 +55,56 @@ export async function requirePanitia() {
   if (!member) redirect("/login");
   return { member, supabase: await createClient() };
 }
+
+export async function requireEventAccess(eventId) {
+  const user = await requireOwner();
+  const supabase = await createClient();
+  const [ownerGroup, panitia, cookieStore] = await Promise.all([
+    getOwnerGroup(),
+    getCurrentPanitia(),
+    cookies(),
+  ]);
+  const workspace = cookieStore.get("mem_workspace")?.value;
+
+  if (ownerGroup && (!panitia || workspace === "owner")) {
+    const { data: event, error } = await supabase
+      .from("events")
+      .select("id,group_id")
+      .eq("id", eventId)
+      .eq("group_id", ownerGroup.id)
+      .maybeSingle();
+    if (error || !event) return null;
+    return {
+      role: "owner",
+      user,
+      group: ownerGroup,
+      groupId: ownerGroup.id,
+      member: null,
+      assignment: null,
+      supabase,
+    };
+  }
+
+  if (panitia) {
+    const { data: assignment, error } = await supabase
+      .from("event_members")
+      .select("id,event_id,group_id,division_id,division,position_title,responsibility")
+      .eq("event_id", eventId)
+      .eq("member_id", panitia.id)
+      .eq("group_id", panitia.group_id)
+      .maybeSingle();
+    if (error || !assignment) return null;
+    return {
+      role: "panitia",
+      user,
+      group: null,
+      groupId: panitia.group_id,
+      member: panitia,
+      assignment,
+      supabase,
+    };
+  }
+
+  if (ownerGroup) redirect("/panitia");
+  redirect("/onboarding");
+}

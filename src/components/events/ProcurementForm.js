@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { saveProcurementItem } from "@/actions/procurement";
 import { Alert } from "@/components/ui/Alert";
@@ -20,6 +20,7 @@ export default function ProcurementForm({
   sponsorContributions = [],
   item = null,
   returnTo = `/events/${eventId}/pengadaan`,
+  eventBasePath = `/events/${eventId}`,
 }) {
   const [state, action, pending] = useActionState(
     saveProcurementItem.bind(null, eventId, item?.id ?? null),
@@ -66,17 +67,19 @@ export default function ProcurementForm({
   const defaultPurchaseDate = value("purchased_date") || "";
 
   // Server Action returns submitted values on validation/business-rule errors.
-  // Sync the controlled selectors and remount uncontrolled fields with those
-  // returned values so an error never leaves the modal showing stale/empty data.
-  useEffect(() => {
+  // Sync the controlled selectors during render when state.values changes.
+  const [prevValues, setPrevValues] = useState(state.values);
+  if (prevValues !== state.values) {
+    setPrevValues(state.values);
     const submitted = state.values;
-    if (!submitted || Object.keys(submitted).length === 0) return;
-    if (submitted.procurement_type) setType(submitted.procurement_type);
-    if (submitted.status) setStatus(submitted.status);
-    if (submitted.vendor_id !== undefined) setVendorId(submitted.vendor_id || "");
-    if (submitted.fulfillment_source) setFulfillmentSource(submitted.fulfillment_source);
-    if (submitted.sponsor_contribution_id !== undefined) setSponsorContributionId(submitted.sponsor_contribution_id || "");
-  }, [state.values]);
+    if (submitted && Object.keys(submitted).length > 0) {
+      if (submitted.procurement_type) setType(submitted.procurement_type);
+      if (submitted.status) setStatus(submitted.status);
+      if (submitted.vendor_id !== undefined) setVendorId(submitted.vendor_id || "");
+      if (submitted.fulfillment_source) setFulfillmentSource(submitted.fulfillment_source);
+      if (submitted.sponsor_contribution_id !== undefined) setSponsorContributionId(submitted.sponsor_contribution_id || "");
+    }
+  }
 
   // TextField and MoneyField use defaultValue. Changing this key after an
   // ActionState response reapplies the returned draft values to those inputs.
@@ -328,7 +331,7 @@ export default function ProcurementForm({
             </select>
             <p className="mt-1 text-xs text-slate-500">Kontribusi non-tunai dicatat tanpa membuat pengeluaran Finance.</p>
             {state.errors?.sponsor_contribution_id ? <p className="mt-1 text-sm text-red-700">{state.errors.sponsor_contribution_id}</p> : null}
-            {sponsorContributions.length === 0 ? <Link href={"/events/" + eventId + "/sponsors"} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Tambahkan kontribusi di Sponsor Event →</Link> : null}
+            {sponsorContributions.length === 0 ? <Link href={`${eventBasePath}/sponsors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Tambahkan kontribusi di Sponsor Event →</Link> : null}
           </div>
         ) : fulfillmentSource === "vendor" ? (
           <div>
@@ -339,7 +342,7 @@ export default function ProcurementForm({
             </select>
             <p className="mt-1 text-xs text-slate-500">Vendor yang tersedia berasal dari menu Vendor Event.</p>
             {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
-            {vendors.length === 0 ? <Link href={"/events/" + eventId + "/vendors"} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
+            {vendors.length === 0 ? <Link href={`${eventBasePath}/vendors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
           </div>
         ) : (
           <TextField id={"proc-supplier-" + (item?.id ?? "new")} name="supplier" label={supplierLabel} defaultValue={value("supplier")} error={state.errors?.supplier}/>
