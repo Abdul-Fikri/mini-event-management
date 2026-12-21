@@ -2,17 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { requireGroup } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getEventReturnPath } from "@/lib/events/return-path";
 import { fieldErrors, readForm } from "@/lib/validators/helpers";
+import {
+  eventDivisionEventIdSchema,
+  eventDivisionFields,
+  eventDivisionIdSchema,
+  eventDivisionSchema,
+} from "@/lib/validators/event-division";
 
-const schema = z.object({
-  name: z.string().trim().min(1, "Nama divisi wajib diisi.").max(80, "Nama divisi maksimal 80 karakter."),
-  description: z.string().trim().max(250, "Deskripsi maksimal 250 karakter.").transform((value) => value || null),
-});
-const fields = ["name", "description"];
 const empty = { message: "", errors: {}, values: {} };
 
 async function verifyEvent(supabase, eventId, groupId) {
@@ -22,7 +22,7 @@ async function verifyEvent(supabase, eventId, groupId) {
     .eq("id", eventId)
     .eq("group_id", groupId)
     .maybeSingle();
-  return !error && data;
+  return { data, error };
 }
 
 function refreshDivisionPaths(eventId) {
@@ -35,10 +35,17 @@ function refreshDivisionPaths(eventId) {
 }
 
 export async function saveEventDivision(eventId, divisionId, _prev, formData) {
+  if (
+    !eventDivisionEventIdSchema.safeParse(eventId).success ||
+    !eventDivisionIdSchema.safeParse(divisionId ?? null).success
+  ) {
+    return { ...empty, message: "ID event atau divisi tidak valid." };
+  }
+
   const { group } = await requireGroup();
   const returnPath = getEventReturnPath(eventId, formData);
-  const values = readForm(formData, fields);
-  const parsed = schema.safeParse(values);
+  const values = readForm(formData, eventDivisionFields);
+  const parsed = eventDivisionSchema.safeParse(values);
 
   if (!parsed.success) {
     return {
@@ -50,7 +57,16 @@ export async function saveEventDivision(eventId, divisionId, _prev, formData) {
   }
 
   const supabase = await createClient();
-  if (!await verifyEvent(supabase, eventId, group.id)) {
+  const { data: event, error: eventError } = await verifyEvent(
+    supabase,
+    eventId,
+    group.id
+  );
+  if (eventError) {
+    console.error("[saveEventDivision:event]", eventError.code, eventError.message);
+    return { ...empty, message: "Event gagal diverifikasi. Coba lagi.", values };
+  }
+  if (!event) {
     return { ...empty, message: "Event tidak ditemukan.", values };
   }
 
@@ -90,11 +106,27 @@ export async function saveEventDivision(eventId, divisionId, _prev, formData) {
 }
 
 export async function deleteEventDivision(eventId, divisionId, _prev, formData) {
+  if (
+    !eventDivisionEventIdSchema.safeParse(eventId).success ||
+    !eventDivisionIdSchema.safeParse(divisionId).success
+  ) {
+    return { ...empty, message: "ID event atau divisi tidak valid." };
+  }
+
   const { group } = await requireGroup();
   const returnPath = getEventReturnPath(eventId, formData);
   const supabase = await createClient();
 
-  if (!await verifyEvent(supabase, eventId, group.id)) {
+  const { data: event, error: eventError } = await verifyEvent(
+    supabase,
+    eventId,
+    group.id
+  );
+  if (eventError) {
+    console.error("[deleteEventDivision:event]", eventError.code, eventError.message);
+    return { ...empty, message: "Event gagal diverifikasi. Coba lagi." };
+  }
+  if (!event) {
     return { ...empty, message: "Event tidak ditemukan." };
   }
 

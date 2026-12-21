@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { saveProcurementItem } from "@/actions/procurement";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { MoneyField } from "@/components/ui/MoneyField";
+import ProcurementPurchaseFields from "@/components/events/procurement/ProcurementPurchaseFields";
+import ProcurementLoanFields from "@/components/events/procurement/ProcurementLoanFields";
+import ProcurementFulfillmentFields from "@/components/events/procurement/ProcurementFulfillmentFields";
 
 const initial = { message: "", errors: {}, values: {} };
 const selectClass =
@@ -169,79 +170,21 @@ export default function ProcurementForm({
         />
       </div>
 
-      {/* Keep purchase-only controls mounted while hidden. This retains their
-          unsaved values when the Owner switches to Borrow/Inventory and back. */}
-      <div hidden={!isPurchase} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <MoneyField
-            id={"proc-est-" + (item?.id ?? "new")}
-            name="est_unit_price"
-            label="Estimasi harga satuan (Rp)"
-            defaultValue={value("est_unit_price")}
-            hint="Dipakai menghitung komitmen saat status Dipesan."
-            error={state.errors?.est_unit_price}
-          />
-          <MoneyField
-            id={"proc-actual-" + (item?.id ?? "new")}
-            name="actual_unit_price"
-            label="Harga aktual satuan (Rp)"
-            defaultValue={value("actual_unit_price")}
-            hint="Wajib lebih dari Rp0 saat sudah dibeli/siap digunakan."
-            error={state.errors?.actual_unit_price}
-          />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor={"proc-category-" + (item?.id ?? "new")}
-              className="mb-1.5 block text-sm font-medium text-slate-700"
-            >
-              Kategori anggaran
-            </label>
-            <select
-              id={"proc-category-" + (item?.id ?? "new")}
-              name="category_id"
-              defaultValue={value("category_id")}
-              className={selectClass}
-            >
-              <option value="">Tanpa kategori</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            {state.errors?.category_id ? (
-              <p className="mt-1 text-sm text-red-700">
-                {state.errors.category_id}
-              </p>
-            ) : null}
-          </div>
-          <TextField
-            id={"proc-date-" + (item?.id ?? "new")}
-            name="purchased_date"
-            label="Tanggal pembelian"
-            type="date"
-            defaultValue={defaultPurchaseDate}
-            hint="Untuk pembelian baru, tanggal kosong memakai hari ini (WIB). Data lama perlu tanggal sebenarnya sebelum disinkronkan."
-            error={state.errors?.purchased_date}
-          />
-        </div>
-      </div>
-
-      {/* Keep the planned return date mounted too, so changing between types
-          does not discard an already-entered date from this unsaved draft. */}
-      <div hidden={!isBorrow}>
-        <TextField
-          id={"proc-return-date-" + (item?.id ?? "new")}
-          name="expected_return_date"
-          label="Tanggal rencana pengembalian"
-          type="date"
-          defaultValue={value("expected_return_date")}
-          hint="Opsional. Bisa diisi agar jadwal pengembalian barang mudah dipantau."
-          error={state.errors?.expected_return_date}
-        />
-      </div>
+      <ProcurementPurchaseFields
+        itemId={item?.id ?? null}
+        hidden={!isPurchase}
+        categories={categories}
+        value={value}
+        defaultPurchaseDate={defaultPurchaseDate}
+        errors={state.errors}
+        selectClass={selectClass}
+      />
+      <ProcurementLoanFields
+        itemId={item?.id ?? null}
+        hidden={!isBorrow}
+        value={value}
+        errors={state.errors}
+      />
 
       {!isPurchase ? (
         <div className="rounded-xl border border-[#D7E5F1] bg-[#F8FAFC] p-3 text-sm text-slate-600">
@@ -311,43 +254,26 @@ export default function ProcurementForm({
       </div>
 
 
-      <div className="space-y-3">
-        <label className="block text-sm font-medium text-slate-700">Sumber pemenuhan</label>
-        <select name="fulfillment_source" value={fulfillmentSource} onChange={(event) => {
-          const next = event.target.value;
-          setFulfillmentSource(next);
-          if (next === "sponsor") { setType("sponsor"); setStatus("requested"); setVendorId(""); }
-          else if (type === "sponsor") { setType("inventory"); setStatus("not_started"); }
-          if (next !== "sponsor") setSponsorContributionId("");
-        }} className={selectClass}>
-          <option value="vendor">Vendor Event</option><option value="sponsor">Kontribusi Sponsor</option><option value="other">Internal / sumber lainnya</option>
-        </select>
-        {fulfillmentSource === "sponsor" ? (
-          <div>
-            <label htmlFor={"proc-sponsor-contribution-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Kontribusi Sponsor</label>
-            <select id={"proc-sponsor-contribution-" + (item?.id ?? "new")} name="sponsor_contribution_id" value={sponsorContributionId} onChange={(event) => setSponsorContributionId(event.target.value)} required className={selectClass}>
-              <option value="">Pilih kontribusi barang / jasa…</option>
-              {sponsorContributions.map((contribution) => <option key={contribution.id} value={contribution.id}>{contribution.sponsor?.sponsor_name || "Sponsor"} · {contribution.title}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-slate-500">Kontribusi non-tunai dicatat tanpa membuat pengeluaran Finance.</p>
-            {state.errors?.sponsor_contribution_id ? <p className="mt-1 text-sm text-red-700">{state.errors.sponsor_contribution_id}</p> : null}
-            {sponsorContributions.length === 0 ? <Link href={`${eventBasePath}/sponsors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Tambahkan kontribusi di Sponsor Event →</Link> : null}
-          </div>
-        ) : fulfillmentSource === "vendor" ? (
-          <div>
-            <label htmlFor={"proc-vendor-" + (item?.id ?? "new")} className="mb-1.5 block text-sm font-medium text-slate-700">Vendor Event</label>
-            <select id={"proc-vendor-" + (item?.id ?? "new")} name="vendor_id" value={vendorId} onChange={(event) => setVendorId(event.target.value)} className={selectClass}>
-              <option value="">Pilih Vendor Event…</option>
-              {vendors.map((vendor) => <option key={vendor.id} value={vendor.id} disabled={vendor.status === "archived" && vendor.id !== item?.vendor_id}>{vendor.name}{vendor.status === "archived" ? " (diarsipkan)" : ""}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-slate-500">Vendor yang tersedia berasal dari menu Vendor Event.</p>
-            {state.errors?.vendor_id ? <p className="mt-1 text-sm text-red-700">{state.errors.vendor_id}</p> : null}
-            {vendors.length === 0 ? <Link href={`${eventBasePath}/vendors`} className="mt-1 inline-flex text-xs font-semibold text-[#407BB0] hover:underline">Kelola Vendor Event →</Link> : null}
-          </div>
-        ) : (
-          <TextField id={"proc-supplier-" + (item?.id ?? "new")} name="supplier" label={supplierLabel} defaultValue={value("supplier")} error={state.errors?.supplier}/>
-        )}
-      </div>
+      <ProcurementFulfillmentFields
+        item={item}
+        itemId={item?.id ?? null}
+        eventBasePath={eventBasePath}
+        vendors={vendors}
+        sponsorContributions={sponsorContributions}
+        fulfillmentSource={fulfillmentSource}
+        sponsorContributionId={sponsorContributionId}
+        vendorId={vendorId}
+        type={type}
+        supplierLabel={supplierLabel}
+        value={value}
+        errors={state.errors}
+        selectClass={selectClass}
+        setFulfillmentSource={setFulfillmentSource}
+        setSponsorContributionId={setSponsorContributionId}
+        setVendorId={setVendorId}
+        setType={setType}
+        setStatus={setStatus}
+      />
       <TextField
         id={"proc-notes-" + (item?.id ?? "new")}
         name="notes"

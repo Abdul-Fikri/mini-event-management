@@ -1,6 +1,37 @@
 # Project Status
 
-Last updated: 26 November 2026 — Procurement form draft-preservation follow-up
+Last updated: 21 December 2026 — Batch 7 server validation hardening (15:00:49.529–15:12:16.982 WIB)
+
+## Batch 7 — Server validation and error handling
+
+- Implemented on `mini-event-management-dev`, based on owner-provided baseline `b0fecd9a`; no open PRs were reported by the public GitHub API. Latest remote `main` observed during preflight: `dffaefd9776024621c2177a401670a7ab0ed0ef1`. The requested development branch was kept as-is; no merge, rebase, push, PR, migration, or RLS operation was performed.
+- Hardened UUID validation before Supabase access for Schedule, Tasks, Procurement, and Event Division actions, including form-bound delete/return operations and task status updates.
+- Extracted event-division validation into a reusable validator; shared calendar-date validation now rejects impossible dates while preserving optional/past task deadlines.
+- Tightened SQL-aligned text/number/enum validation and surfaced previously unhandled database query errors using safe Indonesian client messages.
+- Kept `requireEventAccess` on Schedule, Task, and Procurement actions; Event Division CRUD remains Owner-only through `requireGroup`. Event-roster PIC checks and the Procurement–Finance linked expense/status protections remain in place.
+- Extracted the pure Procurement–Finance validation helper and covered linked-expense status/type safeguards with unit tests.
+- No migration/schema/RLS, production database/data, environment, or deployment changes. No Supabase SQL was run; owner-reported production migration state was not independently checked.
+- Verification on the updated source: `npm test` **55 passed, 0 failed, 0 skipped**; `npm run lint` **exit 0**; `npm run build` **success**, including **19/19** static pages. Node emitted existing module-type detection warnings during tests; they did not fail the suite.
+- Files changed/created and per-file line counts are recorded in the Batch 7 work-log entry below.
+
+## Batch 8 — Procurement form decomposition in progress
+
+- Start: 21 December 2026 at 15:32 WIB, on `mini-event-management-dev` at baseline `b0fecd9a`.
+- Public GitHub API recheck returned 0 open PRs, so no active PR overlap was found for this UI surface.
+- Completed the first small, risk-contained decomposition: `ProcurementForm.js` decreased from 364 to 277 physical lines.
+- Added [ProcurementPurchaseFields.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/components/events/procurement/ProcurementPurchaseFields.js) (72 lines), [ProcurementLoanFields.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/components/events/procurement/ProcurementLoanFields.js) (22 lines), and [ProcurementFulfillmentFields.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/components/events/procurement/ProcurementFulfillmentFields.js) (151 lines).
+- Purchase and planned-return fields remain mounted and visually hidden as before, preserving unsaved draft values across procurement type changes.
+- The parent keeps type/status/sync draft state and the existing `useActionState`/Server Action contract; no Server Action, validator, `return_to`, finance/procurement status, or roster behavior changed.
+- Verification after this decomposition: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Next Batch 8 step: decompose `EventSponsorCard.js` (329 lines) into contribution, benefit, and receipt sections, preserving existing Server Action boundaries.
+
+### Batch 8 recommendations
+
+1. Decompose `ProcurementForm.js` (364 lines) into cohesive purchase, borrowing, and inventory/sponsor field sections while keeping conditional fields mounted so switching type never loses draft values.
+2. Decompose `EventSponsorCard.js` (329 lines) into contribution, benefit, and receipt sections; keep aggregate totals and existing Server Action boundaries in the parent.
+3. Extract derived committee filtering/pagination and the assignment card from `EventCommitteeList.js` (307 lines), preserving modal behavior, query state, and validated return paths.
+4. Extract timeline fields from `EventForm.js` (304 lines), preserving the Asia/Jakarta rules and Server Action validation.
+5. Extract task cards/status columns from `TaskKanbanBoard.js` (304 lines), preserving optimistic updates, per-task pending state, rollback, and keyboard/touch controls.
 
 ## Owner-reported verification
 
@@ -12,7 +43,7 @@ Last updated: 26 November 2026 — Procurement form draft-preservation follow-up
 
 ## GitHub state
 
-- Current `main` HEAD after PR #30 merge: `6ab8e1bccd42edd65f6fef921375f252dc0a64c5`.
+- Historical `main` HEAD after PR #30 merge: `6ab8e1bccd42edd65f6fef921375f252dc0a64c5`. Batch 7 preflight later observed remote `main` at `dffaefd9776024621c2177a401670a7ab0ed0ef1`.
 - PR #20 Procurement–Finance integration: merged.
 - PR #21 event lifecycle automation: merged.
 - PR #22 event-specific division CRUD: merged to `main` on 12 November 2026 at `20ca806309629eace877536f245409e546824fac`.
@@ -282,7 +313,7 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 - Implemented in branch feat/vendor-master-migration: Owner Master Vendor page, create/edit/archive/reactivate actions, validation, navigation, and optional Procurement vendor selector/display.
 - Existing supplier text remains as compatibility snapshot; Finance integration is unchanged.
 - Procurement handles pre-migration schema by omitting vendor_id when the column is not present; choosing a Vendor requires migration availability.
-- PR #40 remains draft/open and depends on PR #39. Migration not applied to Supabase. Automated tests and lint/build are still pending.
+- PR #40 was recorded as draft/open on 1 December and depended on PR #39. The latest public open-PR query on 21 December returned zero open PRs; PR #40's final disposition was not independently checked. Migration application to Supabase remains unconfirmed.
 
 
 ## 11 December 2026 — Phase 1 Stabilization & Panitia Full Access Implementation
@@ -356,16 +387,8 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 | Batch 5 | 2026-12-21 08:41:11–08:42:46 | Penguatan validasi Zod Vendor Event: `src/lib/validators/event-vendor.js`, `src/actions/event-vendors.js` (UUID, batas 300/1000, allowlist status), sinkronisasi label/error `EventVendorManager.js`, `tests/event-vendor-validators.test.mjs`. | `npm test` 33/33 pass, `npm run lint` exit 0, `npm run build` exit 0 (19/19 pages) |
 | Batch 6 | 2026-12-21 09:47:13–09:49:40 | Konsolidasi query `event_members` ke `src/lib/events/get-event-roster.js` pada 12 route rundown/tugas/pengadaan (Owner & Panitia) + reuse di `get-finance-data.js`; tambah feedback pending `useFormStatus` lewat `Button.js` (`success` variant + `pendingText`) pada `EventSponsorCard.js`, `EventSponsorManager.js`, `EventVendorManager.js`; `tests/event-roster.test.mjs`. | `npm test` 37/37 pass, `npm run lint` exit 0, `npm run build` exit 0 (19/19 pages) |
 
-## Next Plan (Batch 7+ & Approval Owner)
+## Next Plan (Batch 8 & Owner-controlled operations)
 
-- **Batch 7+ (aman tanpa DB):**
-  1. Audit validasi UUID & Zod serta penambahan unit test pada modul yang belum ter-cover: `src/actions/schedule.js` + `src/lib/validators/schedule.js`, `src/actions/tasks.js` + `src/lib/validators/task.js`, `src/actions/procurement.js` + `src/lib/validators/procurement.js`, dan `src/actions/event-divisions.js` (ekstrak validator bila perlu).
-  2. Audit error handling query pada halaman Owner & Panitia lain yang belum memeriksa `error` (mis. `event_sponsors` / `procurement` secondary lookup bila ada) serta evaluasi pemecahan file yang mulai melewati 300 baris (`ProcurementForm.js`, `EventCommitteeList.js`, `EventForm.js`, `TaskKanbanBoard.js`, `EventSponsorCard.js`).
-  3. Tambahkan unit test untuk `src/lib/events/get-event-context.js` atau helper non-Supabase lainnya serta uji E2E/staging setelah migration diterapkan (termasuk unduh & buka 6 file XLSX di Excel/LibreOffice).
-  4. Konsiderasi UX lanjutan pada Sponsor Event (mis. modal edit/hapus opsional jika disetujui owner, atau konfirmasi sebelum membatalkan sponsor/kontribusi).
-- **Membutuhkan persetujuan Owner (pending):**
-  1. Review & apply 2 draft SQL migration di Supabase sebelum E2E/production:
-     - `supabase/migrations/20261211091000_fix_sponsor_receipt_and_procurement_trigger.sql`
-     - `supabase/migrations/20261211091500_panitia_full_access_rls.sql`
-  2. Persetujuan `git commit` dan pembukaan Pull Request dari branch `mini-event-management-dev` ke `main`.
-  3. Berhenti di Batch 6 (tidak lanjut ke Batch 7 sampai ada instruksi berikutnya).
+- **Decomposition kandidat:** mulai dari `ProcurementForm.js` (bagian field type-specific, tetap mounted/draft-safe) dan `EventSponsorCard.js` (kontribusi, benefit, receipt); setelah itu `EventCommitteeList.js`, `EventForm.js`, dan `TaskKanbanBoard.js` jika batas tanggung jawab jelas.
+- **UAT:** Owner dapat memverifikasi Preview/staging dan membuka hasil ekspor XLSX. Owner melaporkan dua migration Desember 2026 telah diterapkan ke Supabase Production; laporan tersebut tidak diverifikasi atau diubah dalam Batch 7.
+- **Batas operasi:** tidak ada migration/data/RLS, commit, push, PR, merge, atau deployment dalam Batch 7. Operasi Owner-controlled tersebut memerlukan instruksi terpisah.

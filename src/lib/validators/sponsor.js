@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { optionalText } from "@/lib/validators/helpers";
+import {
+  isValidCalendarDate,
+  optionalText,
+} from "@/lib/validators/helpers";
+
+export { isValidCalendarDate };
 
 export const SPONSOR_STATUSES = [
   "prospect",
@@ -66,22 +71,6 @@ export const BENEFIT_STATUS_LABELS = {
 };
 
 export const MAX_SPONSOR_QUANTITY = 9999999999.99;
-
-export function isValidCalendarDate(value) {
-  if (typeof value !== "string") return false;
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  return (
-    parsed.getUTCFullYear() === year &&
-    parsed.getUTCMonth() === month - 1 &&
-    parsed.getUTCDate() === day
-  );
-}
 
 export function parseSponsorAmount(raw) {
   const cleaned = String(raw ?? "").replace(/[,$\s]/g, "");

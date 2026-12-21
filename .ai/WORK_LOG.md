@@ -445,4 +445,29 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - **Batch 4** (`2026-12-21 08:38:36–08:40:17 WIB`): UX `EventSponsorManager` selaras `EventVendorManager` (`src/lib/events/sponsors.js`, `EventSponsorCard.js`, `EventSponsorManager.js`, `tests/sponsor-list.test.mjs`). Hasil: `npm test` 29/29 pass, lint exit 0, build exit 0 (19/19 pages).
 - **Batch 5** (`2026-12-21 08:41:11–08:42:46 WIB`): Validasi Zod Vendor Event (`src/lib/validators/event-vendor.js`, `src/actions/event-vendors.js`, `EventVendorManager.js`, `tests/event-vendor-validators.test.mjs`). Hasil: `npm test` 33/33 pass, lint exit 0, build exit 0 (19/19 pages).
 - **Batch 6** (`2026-12-21 09:47:13–09:49:40 WIB`): Konsolidasi roster `event_members` (`src/lib/events/get-event-roster.js`, 12 route rundown/tugas/pengadaan Owner & Panitia, `get-finance-data.js`), feedback pending `useFormStatus` (`Button.js`, `EventSponsorCard.js`, `EventSponsorManager.js`, `EventVendorManager.js`), `tests/event-roster.test.mjs`. Hasil: `npm test` 37/37 pass, lint exit 0, build exit 0 (19/19 pages).
-- **Next Plan:** Batch 7+ fokus pada audit UUID/Zod & unit test untuk `schedule.js`, `tasks.js`, `procurement.js`, dan `event-divisions.js`, audit error handling query tersisa, evaluasi modularisasi file >300 baris (`ProcurementForm.js`, `EventCommitteeList.js`, `EventForm.js`, `TaskKanbanBoard.js`, `EventSponsorCard.js`), serta pengujian E2E/staging XLSX pasca migration. Menunggu persetujuan owner untuk: (a) review & apply 2 draft SQL migration (`20261211091000_fix_sponsor_receipt_and_procurement_trigger.sql`, `20261211091500_panitia_full_access_rls.sql`) di Supabase; (b) `git commit` dan pembukaan PR dari `mini-event-management-dev`.
+- **Next Plan — Batch 8:** dekomposisi kecil-terfokus untuk `ProcurementForm.js`, `EventSponsorCard.js`, `EventCommitteeList.js`, `EventForm.js`, dan `TaskKanbanBoard.js` sesuai rekomendasi Batch 7; jangan lakukan refactor besar tanpa review perilaku. Review & apply migration, commit/push, dan PR tetap memerlukan persetujuan Owner.
+
+## 21 December 2026 — Batch 7: Server validation hardening & unit tests
+
+- **Waktu:** 15:00:49.529–15:12:16.982 WIB.
+- **Baseline/preflight:** bekerja pada `mini-event-management-dev` (HEAD awal `b0fecd9a83281b7ecf9c1ac8035eff9d72368f6f`); remote `main` saat preflight `dffaefd9776024621c2177a401670a7ab0ed0ef1`; public GitHub API melaporkan 0 open PR. Branch tidak di-merge/rebase, tidak ada push/commit/PR.
+- **Actions:** harden ID UUID sebelum akses Supabase pada `src/actions/schedule.js`, `tasks.js`, `procurement.js`, dan `event-divisions.js`; cek error pada query event/roster/category/vendor/sponsor/linked expense/sort order; validasi hasil update/delete dan laporkan kegagalan dengan pesan Indonesia tanpa detail DB. `requireEventAccess`, roster PIC/assignee, dan Event Division Owner-only (`requireGroup`) tetap dipertahankan.
+- **Validators/helpers:** tambah `src/lib/validators/event-division.js`; tambah UUID dan calendar-date helpers di `src/lib/validators/helpers.js`, lalu gunakan pada schedule/task/procurement. `isValidCalendarDate` sponsor memakai helper bersama. Ekstrak `src/lib/events/procurement-validation.js`; status linked expense, syarat harga aktual/total pembelian, dan batas konversi jenis tetap diuji.
+- **Tests baru:** `tests/event-division-validators.test.mjs`, `tests/procurement-validation.test.mjs`, `tests/procurement-validators.test.mjs`, `tests/schedule-validators.test.mjs`, dan `tests/task-validators.test.mjs`.
+- **Perubahan dokumentasi:** `.ai/PROJECT_STATUS.md`, `.ai/WORK_LOG.md`, dan `docs/IMPLEMENTATION_STATUS.md`.
+- **Line count akhir (semua file kode/test yang dibuat/diubah, physical lines):**
+  - Actions: `src/actions/event-divisions.js` 151; `src/actions/procurement.js` 241; `src/actions/schedule.js` 71; `src/actions/tasks.js` 108.
+  - Helper/validators: `src/lib/events/procurement-validation.js` 60; `src/lib/validators/event-division.js` 22; `src/lib/validators/helpers.js` 65; `src/lib/validators/procurement.js` 40; `src/lib/validators/schedule.js` 18; `src/lib/validators/sponsor.js` 216; `src/lib/validators/task.js` 27.
+  - Tests: `tests/event-division-validators.test.mjs` 34; `tests/procurement-validation.test.mjs` 90; `tests/procurement-validators.test.mjs` 111; `tests/schedule-validators.test.mjs` 60; `tests/task-validators.test.mjs` 82. All are below the 600-line hard limit.
+- **Component audit only; no refactor:** `ProcurementForm.js` 364; `EventSponsorCard.js` 329; `EventCommitteeList.js` 307; `EventForm.js` 304; `TaskKanbanBoard.js` 304. Batch 8 decomposition details are in `docs/IMPLEMENTATION_STATUS.md`.
+- **Verification:** `npm test` 55 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` success (19/19 static pages). Node reported module-type detection warnings during tests, with no test failure.
+- **Safety:** no SQL/migration, schema, RLS, production database/data, deployment, environment/secrets, or dependency changes. No commit/push/PR/merge performed. Owner-reported production migration state was not independently checked.
+
+## 21 December 2026 — Batch 8: ProcurementForm decomposition
+
+- **Waktu:** started 15:32:57.750 WIB; public GitHub API recheck returned 0 open PRs.
+- **Small refactor:** extracted purchase-only fields, planned loan return date, and fulfillment source selection from `src/components/events/ProcurementForm.js`.
+- **Files:** `ProcurementForm.js` 277 lines; `src/components/events/procurement/ProcurementPurchaseFields.js` 72 lines; `ProcurementLoanFields.js` 22 lines; `ProcurementFulfillmentFields.js` 151 lines.
+- **Behavior preserved:** existing hidden/mounted field behavior remains, draft value restoration remains in the parent, and the existing `saveProcurementItem`/return path/finance guards are unchanged.
+- **Verification:** `npm test` 55 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
+- **Next:** decompose `EventSponsorCard.js` or continue the remaining low-risk UI components in the Batch 8 list.
