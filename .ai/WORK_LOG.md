@@ -471,3 +471,43 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - **Behavior preserved:** existing hidden/mounted field behavior remains, draft value restoration remains in the parent, and the existing `saveProcurementItem`/return path/finance guards are unchanged.
 - **Verification:** `npm test` 55 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
 - **Next:** decompose `EventSponsorCard.js` or continue the remaining low-risk UI components in the Batch 8 list.
+
+## 23 December 2026 — Batch 8: EventSponsorCard decomposition
+
+- **Small refactor:** reduced `src/components/events/EventSponsorCard.js` to sponsor summary, aggregate totals, status update, and section composition.
+- **Extracted components:** `src/components/events/sponsors/SponsorContributionsSection.js`, `SponsorBenefitsSection.js`, `SponsorCashReceiptForm.js`, and `sponsor-card-utils.js`.
+- **Behavior preserved:** existing hidden event/sponsor/contribution/benefit/return fields, receipt totals, currency formatting, status labels, `Button` pending states, and Server Actions remain unchanged.
+- **Verification:** `npm test` 55 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
+- **Safety:** no Server Action, validator, authorization, roster, database, migration, RLS, environment, deployment, commit, push, or PR operation was performed.
+
+## 23 December 2026 — Batch 8: EventCommitteeList decomposition
+
+- **Small refactor:** reduced `src/components/events/EventCommitteeList.js` to state, layout composition, modal ownership, and action links.
+- **Extracted components/helpers:** `src/components/events/committee/EventCommitteeFilters.js`, `EventCommitteeCard.js`, and `src/lib/events/committee.js`.
+- **Pure behavior coverage:** added `tests/committee-list.test.mjs` for combined search/division filtering, five-item pagination and page clamping, and committee initials.
+- **Behavior preserved:** modal open/close and edit/add modes, `EventMemberForm`, `saveEventMember`/`deleteEventMember`, hidden event/assignment/return fields, division and contact display, standalone return paths, and pagination remain unchanged.
+- **Verification:** `npm test` 58 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
+- **Safety:** no Server Action, validator, authorization, database, migration, RLS, environment, deployment, commit, push, or PR operation was performed.
+
+## 23 December 2026 — Batch 8: EventForm timeline decomposition
+
+- **Small refactor:** extracted the timeline/status panel from `src/components/events/EventForm.js` into `src/components/events/event-form/EventTimelineSection.js`.
+- **State preserved:** `EventForm.js` keeps status mode, manual status, start/end dates, planning/preparation/evaluation dates, automatic preview calculation, legacy-past-date hints, and submitted value fallback.
+- **Behavior preserved:** automatic/manual status UI, hidden automatic status value, timeline fields and errors, pending submit, cancel link, `saveEvent`, and Jakarta-date validator behavior remain unchanged.
+- **Verification:** `npm test` 58 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
+- **Safety:** no Server Action, validator, authorization, database, migration, RLS, environment, deployment, commit, push, or PR operation was performed.
+
+## 23 December 2026 — Batch 8: TaskKanbanBoard decomposition
+
+- **Small refactor:** extracted status columns to `src/components/events/tasks/TaskKanbanColumn.js` and task cards to `TaskKanbanCard.js`.
+- **Extracted presentation helpers:** added `src/lib/events/task-kanban.js` for board status labels, priority metadata, and deadline formatting.
+- **Behavior preserved:** `TaskKanbanBoard.js` retains optimistic status moves, rollback on action failure/catch, pending-task refs/state, drag/drop targets, drag feedback, edit/add modal, and task summary.
+- **Tests:** added `tests/task-kanban.test.mjs` for status columns, priority metadata, and empty deadline copy.
+- **Verification:** `npm test` 61 pass / 0 fail / 0 skipped; `npm run lint` exit 0; `npm run build` exit 0 with 19/19 static pages.
+- **Safety:** no Server Action, validator, authorization, roster, database, migration, RLS, environment, deployment, commit, push, or PR operation was performed.
+
+## 23 December 2026 — Batch 8 closeout
+
+- **Audit:** `ProcurementForm`, `EventSponsorCard`, `EventCommitteeList`, `EventForm`, and `TaskKanbanBoard` are all completed as the five listed Batch 8 recommendations.
+- **Remaining source audit:** the only maintained source files at or above 300 physical lines are `src/lib/exports/finance-workbook.js` (308 lines) and `src/lib/exports/workbooks-core.js` (300 lines); both remain within the repository's documented 300–600 allowed range and are outside the current Batch 8 UI scope.
+- **Open owner-controlled items:** Preview/UAT, production migration verification/application, commit/push/PR, merge, and deployment.

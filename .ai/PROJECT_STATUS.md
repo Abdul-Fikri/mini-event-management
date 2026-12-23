@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 21 December 2026 — Batch 7 server validation hardening (15:00:49.529–15:12:16.982 WIB)
+Last updated: 23 December 2026 — Batch 8 UI decomposition continues
 
 ## Batch 7 — Server validation and error handling
 
@@ -14,7 +14,7 @@ Last updated: 21 December 2026 — Batch 7 server validation hardening (15:00:49
 - Verification on the updated source: `npm test` **55 passed, 0 failed, 0 skipped**; `npm run lint` **exit 0**; `npm run build` **success**, including **19/19** static pages. Node emitted existing module-type detection warnings during tests; they did not fail the suite.
 - Files changed/created and per-file line counts are recorded in the Batch 7 work-log entry below.
 
-## Batch 8 — Procurement form decomposition in progress
+## Batch 8 — UI decomposition complete
 
 - Start: 21 December 2026 at 15:32 WIB, on `mini-event-management-dev` at baseline `b0fecd9a`.
 - Public GitHub API recheck returned 0 open PRs, so no active PR overlap was found for this UI surface.
@@ -23,7 +23,22 @@ Last updated: 21 December 2026 — Batch 7 server validation hardening (15:00:49
 - Purchase and planned-return fields remain mounted and visually hidden as before, preserving unsaved draft values across procurement type changes.
 - The parent keeps type/status/sync draft state and the existing `useActionState`/Server Action contract; no Server Action, validator, `return_to`, finance/procurement status, or roster behavior changed.
 - Verification after this decomposition: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
-- Next Batch 8 step: decompose `EventSponsorCard.js` (329 lines) into contribution, benefit, and receipt sections, preserving existing Server Action boundaries.
+- Completed the second small decomposition: `EventSponsorCard.js` is reduced to an aggregate/header/status shell and delegates contribution, benefit, and cash-receipt UI to focused components under `src/components/events/sponsors/`.
+- Added `SponsorContributionsSection.js`, `SponsorBenefitsSection.js`, `SponsorCashReceiptForm.js`, and `sponsor-card-utils.js`; hidden IDs, `return_to`, pending states, totals, labels, and existing Server Action boundaries remain unchanged.
+- Verification after Sponsor decomposition: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Completed the next small decomposition: `EventCommitteeList.js` now owns state/composition, while search/division filtering, five-item pagination, and initials move to extracted committee helpers/components.
+- Added [EventCommitteeFilters.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/components/events/committee/EventCommitteeFilters.js), [EventCommitteeCard.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/components/events/committee/EventCommitteeCard.js), [committee.js](C:/Users/Mahasiswa/orca/workspaces/mini-event-management/mini-event-management-dev/src/lib/events/committee.js), and focused unit coverage in `tests/committee-list.test.mjs`.
+- The modal, `saveEventMember`, `deleteEventMember`, assignment IDs, division/position/responsibility fields, and `return_to` behavior remain unchanged.
+- Verification after committee decomposition: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Completed the next small decomposition: `EventForm.js` delegates the timeline/status section to `EventTimelineSection.js`; parent state remains responsible for automatic status preview and submitted value restoration.
+- The extracted section preserves automatic/manual status controls, timeline date fields, hints, errors, and labels; `saveEvent`, `createEventSchema`, and Jakarta-date rules are unchanged.
+- Verification after event-form decomposition: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Completed the final listed Batch 8 decomposition: `TaskKanbanBoard.js` delegates status columns and task cards to focused components under `src/components/events/tasks/`.
+- Added `task-kanban.js` for status, priority, and deadline presentation helpers plus `tests/task-kanban.test.mjs`.
+- The parent retains board task state, optimistic moves, rollback, pending-task tracking, drag/drop handlers, modal state, and feedback; `updateTaskStatus`/`deleteTask`/`TaskForm` contracts remain unchanged.
+- Verification after Task Kanban decomposition: `npm test` 61/61 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Batch 8 is complete: all five listed Batch 7 decomposition recommendations have been implemented in small risk-contained steps.
+- No additional implementation task is identified in the current next-plan notes. Remaining items are Owner-controlled UAT/Preview, migration review/application, commit/push/PR, merge, and deployment.
 
 ### Batch 8 recommendations
 
@@ -389,6 +404,6 @@ Status refresh — 19 November 2026: PR #32 remains open and unmerged. Latest ve
 
 ## Next Plan (Batch 8 & Owner-controlled operations)
 
-- **Decomposition kandidat:** mulai dari `ProcurementForm.js` (bagian field type-specific, tetap mounted/draft-safe) dan `EventSponsorCard.js` (kontribusi, benefit, receipt); setelah itu `EventCommitteeList.js`, `EventForm.js`, dan `TaskKanbanBoard.js` jika batas tanggung jawab jelas.
+- **Batch 8:** completed. Semua lima kandidat dekomposisi Batch 7 telah dipisahkan dengan batas tanggung jawab yang fokus.
 - **UAT:** Owner dapat memverifikasi Preview/staging dan membuka hasil ekspor XLSX. Owner melaporkan dua migration Desember 2026 telah diterapkan ke Supabase Production; laporan tersebut tidak diverifikasi atau diubah dalam Batch 7.
 - **Batas operasi:** tidak ada migration/data/RLS, commit, push, PR, merge, atau deployment dalam Batch 7. Operasi Owner-controlled tersebut memerlukan instruksi terpisah.

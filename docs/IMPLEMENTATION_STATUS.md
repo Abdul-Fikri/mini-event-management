@@ -1,6 +1,6 @@
 # Implementation Status — Mini Event Management System
 
-Last reviewed: 21 December 2026, 15:00:49.529–15:12:16.982 WIB — Batch 7 validation hardening on `mini-event-management-dev`
+Last reviewed: 23 December 2026 — Batch 8 Task Kanban decomposition on `mini-event-management-dev`
 Repository: https://github.com/Abdul-Fikri/mini-event-management  
 Source reviewed: owner-provided Batch 7 baseline `b0fecd9a` on `mini-event-management-dev`; remote `main` observed at `dffaefd9776024621c2177a401670a7ab0ed0ef1`.
 
@@ -27,15 +27,63 @@ Source reviewed: owner-provided Batch 7 baseline `b0fecd9a` on `mini-event-manag
 - Verification: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
 - Remaining Batch 8 candidates, in priority order: `EventSponsorCard.js`, `EventCommitteeList.js`, `EventForm.js`, and `TaskKanbanBoard.js`.
 
+## Batch 8 — Sponsor card decomposition (23 December 2026)
+
+- `src/components/events/EventSponsorCard.js` now retains sponsor summary, aggregate totals, status form, and section composition.
+- Extracted contribution and benefit sections plus the cash receipt form into `src/components/events/sponsors/`.
+- Shared sponsor currency formatting and input styling are isolated in `sponsor-card-utils.js`.
+- Existing hidden IDs, `return_to`, receipt eligibility, pending buttons, labels, and Server Action boundaries are unchanged.
+- No database, migration, RLS, authorization, deployment, or environment behavior changed.
+- Verification: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Committee list decomposition (23 December 2026)
+
+- `src/components/events/EventCommitteeList.js` now owns state, layout composition, modal mode, and navigation links.
+- Search/division controls are extracted to `src/components/events/committee/EventCommitteeFilters.js`.
+- Assignment card rendering and delete/edit actions are extracted to `EventCommitteeCard.js`.
+- Filter, pagination, and initials derivation are extracted to `src/lib/events/committee.js`.
+- Added `tests/committee-list.test.mjs` with 3 focused helper tests.
+- Existing modal behavior, `saveEventMember`/`deleteEventMember`, hidden IDs, `return_to`, division/position/responsibility fields, and five-record pagination remain unchanged.
+- Verification: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Event form timeline decomposition (23 December 2026)
+
+- `src/components/events/EventForm.js` retains form state, automatic-status preview, draft value restoration, and overall submit/cancel actions.
+- Timeline/status UI is extracted to `src/components/events/event-form/EventTimelineSection.js`.
+- Automatic/manual status controls, timeline dates, error display, hints, and hidden preview status remain unchanged.
+- `saveEvent`, `createEventSchema`, legacy-past-date handling, and Jakarta today logic were not changed.
+- Verification: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Task Kanban decomposition (23 December 2026)
+
+- `src/components/events/TaskKanbanBoard.js` retains optimistic state, rollback, pending-task tracking, drag/drop behavior, feedback, and modal state.
+- Extracted status columns to `src/components/events/tasks/TaskKanbanColumn.js`.
+- Extracted task cards and delete/edit/status controls to `TaskKanbanCard.js`.
+- Extracted status, priority, and deadline presentation helpers to `src/lib/events/task-kanban.js`.
+- Added `tests/task-kanban.test.mjs` with 3 focused helper tests.
+- `updateTaskStatus`, `deleteTask`, `TaskForm`, event roster, validation, and return-path behavior remain unchanged.
+- Verification: `npm test` 61/61 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 closeout (23 December 2026)
+
+- All five decomposition recommendations recorded after Batch 7 are completed:
+  - Procurement form
+  - Sponsor card
+  - Committee list
+  - Event form timeline
+  - Task Kanban board
+- A source line-count audit found only `src/lib/exports/finance-workbook.js` and `src/lib/exports/workbooks-core.js` at or above 300 lines. They remain within the documented 300–600 allowed range and outside the completed Batch 8 UI scope.
+- No migration, RLS, production data, environment, deployment, commit, push, PR, merge, or database operation was added during Batch 8.
+
 ### Batch 8 decomposition recommendations
 
 | File (current lines) | Recommended focused extraction |
 |---|---|
 | `src/components/events/ProcurementForm.js` (364) | Split type-specific purchase, borrow, and inventory/sponsor fields. Keep conditional fields mounted and preserve draft values on type changes. |
-| `src/components/events/EventSponsorCard.js` (329) | Split contribution, benefit, and receipt sections; retain aggregate totals and Server Action ownership in the parent. |
-| `src/components/events/EventCommitteeList.js` (307) | Extract filtering/pagination derivation and assignment card/action rendering; preserve modal, query-state, and return-path behavior. |
-| `src/components/events/EventForm.js` (304) | Extract the event timeline form section; retain Asia/Jakarta validation and server-side date rules. |
-| `src/components/events/TaskKanbanBoard.js` (304) | Extract task cards/status columns; preserve optimistic updates, per-task pending state, rollback, and accessible status controls. |
+| `src/components/events/EventSponsorCard.js` (completed) | Split contribution, benefit, and receipt sections; retain aggregate totals and Server Action ownership in the parent. |
+| `src/components/events/EventCommitteeList.js` (completed) | Extract filtering/pagination derivation and assignment card/action rendering; preserve modal, query-state, and return-path behavior. |
+| `src/components/events/EventForm.js` (completed) | Extract the event timeline form section; retain Asia/Jakarta validation and server-side date rules. |
+| `src/components/events/TaskKanbanBoard.js` (completed) | Extract task cards/status columns; preserve optimistic updates, per-task pending state, rollback, and accessible status controls. |
 
 These are recommendations only; no large UI refactor was made in Batch 7.
 
@@ -710,6 +758,6 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 | Batch 7 | 2026-12-21 15:00:49.529–15:12:16.982 | UUID/date/SQL-aligned validator hardening, explicit query errors for Schedule/Tasks/Procurement/Event Divisions, Procurement–Finance guard tests, and >300-line UI decomposition recommendations. | `npm test` 55/55 pass (0 fail, 0 skipped), lint exit 0, build exit 0 (19/19 pages) |
 
 **Next Plan:**
-- **Batch 8:** mulai dari ekstraksi terfokus `ProcurementForm.js` dan `EventSponsorCard.js`, lalu pertimbangkan `EventCommitteeList.js`, `EventForm.js`, dan `TaskKanbanBoard.js`. Pertahankan draft form, modal/return path, validasi tanggal Asia/Jakarta, serta kontrak optimistic update Kanban. Tidak ada refactor UI pada Batch 7.
+- **Batch 8:** completed. Procurement, Sponsor, Committee, Event Form, and Task Kanban decompositions have been implemented and verified locally.
 - **Verifikasi lanjutan:** Owner dapat melakukan UAT Preview/staging dan pemeriksaan unduhan XLSX. Pengguna melaporkan dua migration Desember 2026 telah diterapkan ke Supabase Production; laporan tersebut tidak diverifikasi atau diubah oleh pekerjaan Batch 7 ini.
 - **Persetujuan Owner:** tidak ada operasi database yang dilakukan. Commit, push, pembuatan PR, dan operasi deployment tetap di luar scope ini dan memerlukan instruksi/otorisasi terpisah.
