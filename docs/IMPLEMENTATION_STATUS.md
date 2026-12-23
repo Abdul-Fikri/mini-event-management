@@ -75,6 +75,19 @@ Source reviewed: owner-provided Batch 7 baseline `b0fecd9a` on `mini-event-manag
 - A source line-count audit found only `src/lib/exports/finance-workbook.js` and `src/lib/exports/workbooks-core.js` at or above 300 lines. They remain within the documented 300–600 allowed range and outside the completed Batch 8 UI scope.
 - No migration, RLS, production data, environment, deployment, commit, push, PR, merge, or database operation was added during Batch 8.
 
+## PR #59 and UAT status (23 December 2026)
+
+- PR #59 is open from `feat/batch8-decompose-sponsor-card` to `main`.
+- GitHub reports no merge conflicts and merge can be performed automatically.
+- Checks: 2 successful, 1 skipped. Vercel Preview passed. Supabase Preview was skipped because preview branches per PR are disabled.
+- Local read-only UAT:
+  - Dashboard loaded for the signed-in Owner.
+  - Kanban rendered four status columns and existing task card; add-task modal was inspectable.
+  - Sponsor page rendered empty summary and add-sponsor modal.
+  - Committee page rendered divisions, assignments, search/filter controls, and add-member modal.
+  - Edit Event rendered timeline/status fields and switched automatic/manual preview locally without submitting.
+- Existing Lottie and smooth-scroll browser console warnings were observed. No mutation, migration, merge, or deployment was performed.
+
 ### Batch 8 decomposition recommendations
 
 | File (current lines) | Recommended focused extraction |

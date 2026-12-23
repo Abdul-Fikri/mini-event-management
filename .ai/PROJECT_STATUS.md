@@ -40,6 +40,19 @@ Last updated: 23 December 2026 — Batch 8 UI decomposition continues
 - Batch 8 is complete: all five listed Batch 7 decomposition recommendations have been implemented in small risk-contained steps.
 - No additional implementation task is identified in the current next-plan notes. Remaining items are Owner-controlled UAT/Preview, migration review/application, commit/push/PR, merge, and deployment.
 
+## Pull request and UAT — 23 December 2026
+
+- PR #59: https://github.com/Abdul-Fikri/mini-event-management/pull/59 — open, base `main`, head `feat/batch8-decompose-sponsor-card`.
+- PR was created after `0cca763`; it reports no conflicts with `main` and merge can be performed automatically.
+- GitHub checks: 2 successful and 1 skipped. Vercel Preview check passed. Supabase Preview was skipped because creating a preview branch per PR is disabled in Project Integrations Settings.
+- Local read-only browser UAT used the logged-in Owner session:
+  - Dashboard loaded with the active `makrab` group and existing summary data.
+  - Kanban loaded four status columns; the existing `Membuat dekor` card appeared in `Sedang dikerjakan`, and the add-task modal opened with roster, priority, and status fields.
+  - Sponsor Event loaded and displayed its empty-state summary and add-sponsor modal.
+  - Committee page loaded 2 divisions and 2 assignments, search/filter controls, and the add-member modal.
+  - Edit Event loaded timeline/status fields; switching to Manual and back to Automatic changed the local preview only, with no form submission or data mutation.
+- Browser console showed existing Lottie pause/WCAG and smooth-scroll warnings; no mutation was submitted during UAT.
+
 ### Batch 8 recommendations
 
 1. Decompose `ProcurementForm.js` (364 lines) into cohesive purchase, borrowing, and inventory/sponsor field sections while keeping conditional fields mounted so switching type never loses draft values.

@@ -511,3 +511,11 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - **Audit:** `ProcurementForm`, `EventSponsorCard`, `EventCommitteeList`, `EventForm`, and `TaskKanbanBoard` are all completed as the five listed Batch 8 recommendations.
 - **Remaining source audit:** the only maintained source files at or above 300 physical lines are `src/lib/exports/finance-workbook.js` (308 lines) and `src/lib/exports/workbooks-core.js` (300 lines); both remain within the repository's documented 300–600 allowed range and are outside the current Batch 8 UI scope.
 - **Open owner-controlled items:** Preview/UAT, production migration verification/application, commit/push/PR, merge, and deployment.
+
+## 23 December 2026 — PR #59 and browser UAT
+
+- **PR:** created/opened PR #59 from `feat/batch8-decompose-sponsor-card` to `main`.
+- **Checks:** GitHub reported no conflicts and 2 successful checks/1 skipped check. Vercel Preview passed; Supabase Preview was skipped because per-PR preview branches are disabled.
+- **Read-only browser UAT:** Owner session loaded Dashboard, Kanban, Sponsor, Committee, and Edit Event.
+- **Verified UI:** four Kanban columns, existing in-progress card, add-task fields, Sponsor empty state/add modal, committee 2-assignment/filter/add-member modal, and automatic/manual timeline switching without submit.
+- **Safety:** no mutation/submission, migration, RLS, production data, merge, or deployment operation was performed.
