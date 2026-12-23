@@ -53,6 +53,13 @@ Last updated: 23 December 2026 — Batch 8 UI decomposition continues
   - Edit Event loaded timeline/status fields; switching to Manual and back to Automatic changed the local preview only, with no form submission or data mutation.
 - Browser console showed existing Lottie pause/WCAG and smooth-scroll warnings; no mutation was submitted during UAT.
 
+## Interactive mutation UAT — 23 December 2026
+
+- Created temporary task `UAT Batch 8 - record tes` in test/staging Supabase on event `panggung`.
+- Verified the task appeared in `Belum dikerjakan`, then moved it via the status selector to `Sedang dikerjakan`.
+- Reloaded the Kanban page and verified the status persisted after refresh.
+- Deleted the temporary task through the native confirmation dialog and verified the task count returned to the original value.
+
 ### Batch 8 recommendations
 
 1. Decompose `ProcurementForm.js` (364 lines) into cohesive purchase, borrowing, and inventory/sponsor field sections while keeping conditional fields mounted so switching type never loses draft values.

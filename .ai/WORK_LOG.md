@@ -519,3 +519,10 @@ Started branch `feat/member-account-management` from `main`. Updated member save
 - **Read-only browser UAT:** Owner session loaded Dashboard, Kanban, Sponsor, Committee, and Edit Event.
 - **Verified UI:** four Kanban columns, existing in-progress card, add-task fields, Sponsor empty state/add modal, committee 2-assignment/filter/add-member modal, and automatic/manual timeline switching without submit.
 - **Safety:** no mutation/submission, migration, RLS, production data, merge, or deployment operation was performed.
+
+## 23 December 2026 — Interactive mutation UAT
+
+- **Create:** added temporary task `UAT Batch 8 - record tes` to the test/staging event.
+- **Status:** moved the task from `Belum dikerjakan` to `Sedang dikerjakan` using the card status selector.
+- **Persistence:** reloaded the Kanban and confirmed the status remained in `Sedang dikerjakan`.
+- **Cleanup:** confirmed native delete dialog and removed the temporary task; final task count returned to 1.

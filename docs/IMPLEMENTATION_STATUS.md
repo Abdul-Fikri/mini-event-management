@@ -88,6 +88,13 @@ Source reviewed: owner-provided Batch 7 baseline `b0fecd9a` on `mini-event-manag
   - Edit Event rendered timeline/status fields and switched automatic/manual preview locally without submitting.
 - Existing Lottie and smooth-scroll browser console warnings were observed. No mutation, migration, merge, or deployment was performed.
 
+### Interactive mutation UAT
+
+- Added temporary task `UAT Batch 8 - record tes` on the test/staging target.
+- Verified add/create rendering and status selector movement into `Sedang dikerjakan`.
+- Reloaded and confirmed persisted status.
+- Accepted native delete confirmation and verified cleanup restored the original task count.
+
 ### Batch 8 decomposition recommendations
 
 | File (current lines) | Recommended focused extraction |
