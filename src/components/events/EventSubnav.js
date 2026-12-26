@@ -15,16 +15,18 @@ const SECTIONS = [
   { href: "/ekspor", label: "Ekspor" },
 ];
 
-export default function EventSubnav({ eventId }) {
+export default function EventSubnav({ eventId, basePath: customBasePath = null, hideSections = [] }) {
   const pathname = usePathname();
-  const basePath = `/events/${eventId}`;
+  const basePath = customBasePath || `/events/${eventId}`;
+  const hidden = new Set(hideSections);
+  const visibleSections = SECTIONS.filter((item) => !hidden.has(item.href));
 
   return (
     <nav
       aria-label="Navigasi event"
       className="app-event-subnav flex items-center gap-1 overflow-x-auto"
     >
-      {SECTIONS.map((item) => {
+      {visibleSections.map((item) => {
         const href = `${basePath}${item.href}`;
         const active =
           item.href === ""

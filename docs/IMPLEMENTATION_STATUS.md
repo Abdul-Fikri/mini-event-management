@@ -1,10 +1,111 @@
 # Implementation Status — Mini Event Management System
 
-Last reviewed: 26 November 2026
+Last reviewed: 23 December 2026 — Batch 8 Task Kanban decomposition on `mini-event-management-dev`
 Repository: https://github.com/Abdul-Fikri/mini-event-management  
-Source reviewed: `main` after PR #32 merge (commit `905677f977233e7b7784a20081ff50419e681423`) and follow-up branch `fix/rundown-card-action-consistency`.
+Source reviewed: owner-provided Batch 7 baseline `b0fecd9a` on `mini-event-management-dev`; remote `main` observed at `dffaefd9776024621c2177a401670a7ab0ed0ef1`.
 
 > Status labels describe what was found in source, not proof of production runtime correctness. Distinguish implemented, merged, deployed, and verified.
+
+## Batch 7 — Server validation and error handling (21 December 2026)
+
+- Added UUID validation before Supabase access for event/item IDs in Schedule, Tasks, Procurement, and Event Division mutations, including task status changes and form-bound delete/return actions.
+- Aligned validator limits and allowlists with existing SQL constraints. Calendar dates reject impossible month/day and leap-year combinations. Task deadlines remain optional and accept past, current, and future dates.
+- Supabase read/write failures are now handled explicitly with server-side diagnostic logging and safe Indonesian client messages; empty/missing mutation targets are reported instead of silently succeeding.
+- Schedule/Task/Procurement continue to use `requireEventAccess` and event-roster checks for PIC/assignee. Event Division CRUD remains Owner-only. Procurement purchase-to-Finance requirements, linked-expense status guard, and no-conversion rule remain unchanged and now have direct helper tests.
+- Added validator tests for Schedule, Tasks, Procurement, and Event Divisions, plus focused Procurement–Finance guard tests.
+- No SQL/migration, schema, RLS, production data, or deployment changes were made or run. This source review does not independently verify the Owner-reported production migration state.
+- Local verification: `npm test` **55 passed / 0 failed / 0 skipped**; `npm run lint` **exit 0**; `npm run build` **success**, **19/19** static pages generated. Node module-type detection warnings appeared during tests but did not affect the result.
+- Full changed-file inventory and exact line counts are in `.ai/WORK_LOG.md`.
+
+## Batch 8 — Procurement form decomposition (21 December 2026)
+
+- Public GitHub API recheck returned 0 open PRs; no overlapping PR work was identified for the Procurement form.
+- The first dekomposition starts at the first recommendation in Batch 7: `src/components/events/ProcurementForm.js` decreased from 364 to 277 physical lines.
+- Purchase-only fields are isolated in `src/components/events/procurement/ProcurementPurchaseFields.js` (72 lines); planned loan return date is isolated in `ProcurementLoanFields.js` (22 lines); Vendor/Sponsor/other fulfillment is isolated in `ProcurementFulfillmentFields.js` (151 lines).
+- The extracted purchase and loan fields remain mounted behind `hidden` wrappers, preserving draft values. The parent retains `useActionState`, controlled type/status/fulfillment state, and submitted draft restoration.
+- No Server Action, validator, authorization, roster, Procurement–Finance, migration, RLS, or deployment behavior changed.
+- Verification: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+- Remaining Batch 8 candidates, in priority order: `EventSponsorCard.js`, `EventCommitteeList.js`, `EventForm.js`, and `TaskKanbanBoard.js`.
+
+## Batch 8 — Sponsor card decomposition (23 December 2026)
+
+- `src/components/events/EventSponsorCard.js` now retains sponsor summary, aggregate totals, status form, and section composition.
+- Extracted contribution and benefit sections plus the cash receipt form into `src/components/events/sponsors/`.
+- Shared sponsor currency formatting and input styling are isolated in `sponsor-card-utils.js`.
+- Existing hidden IDs, `return_to`, receipt eligibility, pending buttons, labels, and Server Action boundaries are unchanged.
+- No database, migration, RLS, authorization, deployment, or environment behavior changed.
+- Verification: `npm test` 55/55 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Committee list decomposition (23 December 2026)
+
+- `src/components/events/EventCommitteeList.js` now owns state, layout composition, modal mode, and navigation links.
+- Search/division controls are extracted to `src/components/events/committee/EventCommitteeFilters.js`.
+- Assignment card rendering and delete/edit actions are extracted to `EventCommitteeCard.js`.
+- Filter, pagination, and initials derivation are extracted to `src/lib/events/committee.js`.
+- Added `tests/committee-list.test.mjs` with 3 focused helper tests.
+- Existing modal behavior, `saveEventMember`/`deleteEventMember`, hidden IDs, `return_to`, division/position/responsibility fields, and five-record pagination remain unchanged.
+- Verification: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Event form timeline decomposition (23 December 2026)
+
+- `src/components/events/EventForm.js` retains form state, automatic-status preview, draft value restoration, and overall submit/cancel actions.
+- Timeline/status UI is extracted to `src/components/events/event-form/EventTimelineSection.js`.
+- Automatic/manual status controls, timeline dates, error display, hints, and hidden preview status remain unchanged.
+- `saveEvent`, `createEventSchema`, legacy-past-date handling, and Jakarta today logic were not changed.
+- Verification: `npm test` 58/58 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 — Task Kanban decomposition (23 December 2026)
+
+- `src/components/events/TaskKanbanBoard.js` retains optimistic state, rollback, pending-task tracking, drag/drop behavior, feedback, and modal state.
+- Extracted status columns to `src/components/events/tasks/TaskKanbanColumn.js`.
+- Extracted task cards and delete/edit/status controls to `TaskKanbanCard.js`.
+- Extracted status, priority, and deadline presentation helpers to `src/lib/events/task-kanban.js`.
+- Added `tests/task-kanban.test.mjs` with 3 focused helper tests.
+- `updateTaskStatus`, `deleteTask`, `TaskForm`, event roster, validation, and return-path behavior remain unchanged.
+- Verification: `npm test` 61/61 pass, `npm run lint` exit 0, `npm run build` exit 0 with 19/19 static pages.
+
+## Batch 8 closeout (23 December 2026)
+
+- All five decomposition recommendations recorded after Batch 7 are completed:
+  - Procurement form
+  - Sponsor card
+  - Committee list
+  - Event form timeline
+  - Task Kanban board
+- A source line-count audit found only `src/lib/exports/finance-workbook.js` and `src/lib/exports/workbooks-core.js` at or above 300 lines. They remain within the documented 300–600 allowed range and outside the completed Batch 8 UI scope.
+- No migration, RLS, production data, environment, deployment, commit, push, PR, merge, or database operation was added during Batch 8.
+
+## PR #59 and UAT status (23 December 2026)
+
+- PR #59 is open from `feat/batch8-decompose-sponsor-card` to `main`.
+- GitHub reports no merge conflicts and merge can be performed automatically.
+- Checks: 2 successful, 1 skipped. Vercel Preview passed. Supabase Preview was skipped because preview branches per PR are disabled.
+- Local read-only UAT:
+  - Dashboard loaded for the signed-in Owner.
+  - Kanban rendered four status columns and existing task card; add-task modal was inspectable.
+  - Sponsor page rendered empty summary and add-sponsor modal.
+  - Committee page rendered divisions, assignments, search/filter controls, and add-member modal.
+  - Edit Event rendered timeline/status fields and switched automatic/manual preview locally without submitting.
+- Existing Lottie and smooth-scroll browser console warnings were observed. No mutation, migration, merge, or deployment was performed.
+
+### Interactive mutation UAT
+
+- Added temporary task `UAT Batch 8 - record tes` on the test/staging target.
+- Verified add/create rendering and status selector movement into `Sedang dikerjakan`.
+- Reloaded and confirmed persisted status.
+- Accepted native delete confirmation and verified cleanup restored the original task count.
+
+### Batch 8 decomposition recommendations
+
+| File (current lines) | Recommended focused extraction |
+|---|---|
+| `src/components/events/ProcurementForm.js` (364) | Split type-specific purchase, borrow, and inventory/sponsor fields. Keep conditional fields mounted and preserve draft values on type changes. |
+| `src/components/events/EventSponsorCard.js` (completed) | Split contribution, benefit, and receipt sections; retain aggregate totals and Server Action ownership in the parent. |
+| `src/components/events/EventCommitteeList.js` (completed) | Extract filtering/pagination derivation and assignment card/action rendering; preserve modal, query-state, and return-path behavior. |
+| `src/components/events/EventForm.js` (completed) | Extract the event timeline form section; retain Asia/Jakarta validation and server-side date rules. |
+| `src/components/events/TaskKanbanBoard.js` (completed) | Extract task cards/status columns; preserve optimistic updates, per-task pending state, rollback, and accessible status controls. |
+
+These are recommendations only; no large UI refactor was made in Batch 7.
 
 ## 1. Feature inventory
 
@@ -623,3 +724,60 @@ Migration baru: `supabase/migrations/20261128_member_account_management.sql`. St
 - Added five-record pagination using the shared `ListPagination` component. Changing search or filters resets the page to page one.
 - Kept existing event/group-scoped data queries, Server Actions, Procurement/Finance summaries, and status workflows unchanged. No schema, migration, RLS, or production data changes.
 - Static review completed; lint/build and browser interaction testing remain pending.
+
+## 11 December 2026 — Keuangan: Guard Transaksi Sponsor & Roster Pencatat Event
+
+- Memperbaiki konsistensi `FinanceSection.js`: transaksi yang terhubung ke penerimaan Sponsor (`sponsor_receipt_id`) kini berstatus baca-saja di Keuangan (tombol Edit/Hapus disembunyikan dan diarahkan ke halaman Sponsor Event), serta pesan error `sponsor_managed` ditampilkan pada halaman utama Keuangan maupun `/keuangan/transactions`.
+- Menyelaraskan dropdown `Dicatat oleh` pada seluruh halaman Keuangan Owner dan Panitia (`page`, `transactions`, `categories`) melalui helper `src/lib/events/get-finance-data.js` agar hanya menampilkan anggota yang terdaftar di `event_members` sesuai validasi server `saveTransaction`, sambil tetap mempertahankan nama pencatat lama pada riwayat transaksi.
+- Mengekstrak kalkulasi dan klasifikasi sumber transaksi ke `src/lib/events/finance.js` serta menambahkan unit test pada `tests/finance-helpers.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 2: Refactor Modul Ekspor XLSX & Unit Tests
+
+- Memecah `src/app/api/events/[id]/export/[type]/route.js` dari 726 baris menjadi 141 baris agar mematuhi batas maksimal 600 baris pada `docs/CLEAN_CODE_STANDARDS.md`.
+- Mengekstrak utilitas ZIP/XML, builder workbook (Data Anggota, Susunan Panitia, Rundown Acara, Daftar Tugas, Pengadaan, Keuangan), agregasi ringkasan Keuangan, serta konfigurasi/mapper ke `src/lib/exports/` (`xlsx.js`, `workbooks-core.js`, `finance-workbook.js`, `event-export-config.js`) tanpa mengubah kontrak HTTP, otorisasi Owner/Panitia, header cache, nama sheet/tabel, rumus, maupun styling XLSX.
+- Memperluas `tests/export-helpers.test.mjs` untuk memverifikasi isi ZIP/XML semua workbook, escaping karakter khusus XML, proteksi formula CSV, serial tanggal Excel, conditional formatting tugas, dan agregasi ringkasan Keuangan. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 3: Penguatan Validasi Sponsor & Audit UI
+
+- Mengekstrak konstanta status/tipe, helper tanggal kalender & nominal/jumlah, schema Zod, serta guard kelayakan penerimaan dana ke `src/lib/validators/sponsor.js` selaras dengan constraint SQL `event_sponsor_management` dan `sponsor_receipt_limit_guard`.
+- Memperketat `src/actions/event-sponsors.js`: validasi allowlist status kontribusi, validasi tanggal kalender `due_date` dan batas `quantity` pada benefit, penolakan nilai nominal kosong, pemblokiran penerimaan dana pada kontribusi `cancelled` (`contribution_cancelled`), serta pemetaan kode `23514` ke `over_receipt` tanpa membocorkan detail DB.
+- Memperbarui `src/components/events/EventSponsorManager.js`: memakai konstanta label tunggal dari `sponsor.js`, menambahkan pesan error `contribution_cancelled`, dan mengubah tanggal default penerimaan dana dari UTC ke `getTodayJakartaDate()` (Asia/Jakarta). Tidak ada perubahan schema/migration database.
+- Menambahkan unit test pada `tests/sponsor-validators.test.mjs`. Rekomendasi lanjutan: pencarian, filter status, pagination 5 item, dan form modal pada Sponsor Event agar selaras dengan Vendor Event.
+
+## 21 December 2026 — Batch 4: UX Sponsor Event (Pencarian, Filter, Pagination, Modal, Catatan Benefit)
+
+- Mengekstrak helper murni daftar sponsor (`filterSponsors`, `paginateItems`, `summarizeEventSponsors`, `SPONSOR_ERROR_MESSAGES`) ke `src/lib/events/sponsors.js`.
+- Memecah kartu sponsor ke `src/components/events/EventSponsorCard.js` dan memperbarui `src/components/events/EventSponsorManager.js` menjadi Client Component selaras pola `EventVendorManager.js`: pencarian case-insensitive (nama, kontak, paket, email, telepon, catatan), filter status berdasarkan `SPONSOR_STATUSES`, tombol Reset, pagination 5 item dengan `ListPagination` (otomatis kembali ke halaman 1 saat query/filter berubah), serta dialog modal `+ Tambah Sponsor` dengan `Modal`.
+- Menambahkan field opsional `notes` pada form **Tambah benefit** dan menampilkan `benefit.notes` yang tersimpan (sesuai kolom `sponsor_benefits.notes` dan `sponsorBenefitSchema`). Kesamaan alur Owner & Panitia, alert error (`contribution_cancelled`, `over_receipt`), serta tanggal default `getTodayJakartaDate()` tetap dipertahankan.
+- Menambahkan unit test pada `tests/sponsor-list.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 5: Penguatan Validasi Vendor Event & Sinkronisasi Label
+
+- Mengekstrak allowlist status, label, pesan error, schema Zod, dan helper `buildEventVendorStatusPayload` ke `src/lib/validators/event-vendor.js` selaras dengan constraint SQL `event_vendor_associations`.
+- Memperketat `src/actions/event-vendors.js`: validasi UUID untuk `event_id`, `vendor_id`, dan `event_vendor_id` sebelum query database, batas panjang `service_snapshot` (300) dan `notes` (1.000), allowlist `booking_status` dan `status`, serta error handling aman dengan paritas Owner/Panitia (`requireEventAccess`).
+- Menyelaraskan `src/components/events/EventVendorManager.js` untuk memakai `EVENT_VENDOR_BOOKING_LABELS`, `EVENT_VENDOR_STATUS_LABELS`, dan `EVENT_VENDOR_ERROR_MESSAGES` dari sumber tunggal `event-vendor.js`.
+- Menambahkan unit test pada `tests/event-vendor-validators.test.mjs`. Tidak ada perubahan schema/migration database.
+
+## 21 December 2026 — Batch 6: Konsolidasi Roster Event & Status Pending Form
+
+- Membuat helper terpusat `src/lib/events/get-event-roster.js` untuk deduplikasi ID `event_members`, pemisahan `activeMembers` (dropdown PIC/penanggung jawab/pencatat) dari `members` (gabungan dengan `historicalMemberIds` opsional), pengurutan nama `id-ID`, penggunaan ulang `assignments` agar tidak menambah round trip DB, serta penanganan error query eksplisit.
+- Mengonsolidasikan 12 route Owner & Panitia (`rundown`, `rundown/all`, `tugas`, `tugas/all`, `pengadaan`, `pengadaan/all`) serta `src/lib/events/get-finance-data.js` agar memakai `getEventRoster` dengan pemeriksaan error query utama.
+- Menambahkan varian `success` pada `src/components/ui/Button.js` (yang sudah terhubung ke `useFormStatus` dan `AppLoadingProvider`), memigrasikan 5 tombol submit pada `EventSponsorCard.js` ke `<Button>`, serta menambahkan `pendingText` kontekstual di `EventSponsorManager.js` dan `EventVendorManager.js` untuk mencegah double submit.
+- Menambahkan unit test `tests/event-roster.test.mjs` (4 test). Verifikasi aktual: `npm test` 37/37 pass, `npm run lint` exit 0, `npm run build` exit 0 (19/19 halaman statis). Tidak ada perubahan schema/migration database.
+
+## Rekapitulasi Riwayat Batch 1–7 & Next Plan
+
+| Batch | Waktu Aktual (WIB) | Ringkasan | Verifikasi Aktual |
+| --- | --- | --- | --- |
+| Batch 1 | 2026-12-11 09:53:31–09:57:26 | Baseline hijau (HEAD `dffaefd`, 2 draft SQL migration belum di-apply); Finance Sponsor-Link Guard & Event-Scoped Recorder Roster (16 file + `tests/finance-helpers.test.mjs`). | `npm test` 14/14 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 2 | 2026-12-21 08:32:04–08:35:11 | Refactor ekspor XLSX `route.js` (726 → 141 baris) ke `src/lib/exports/` + perluasan `tests/export-helpers.test.mjs`. | `npm test` 18/18 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 3 | 2026-12-21 08:35:58–08:37:52 | Penguatan validasi server Sponsor (`src/lib/validators/sponsor.js`, `src/actions/event-sponsors.js`, `EventSponsorManager.js`, `tests/sponsor-validators.test.mjs`). | `npm test` 25/25 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 4 | 2026-12-21 08:38:36–08:40:17 | UX Sponsor Event (`src/lib/events/sponsors.js`, `EventSponsorCard.js`, `EventSponsorManager.js`: search, filter status, pagination 5 item, Modal, `notes` benefit, `tests/sponsor-list.test.mjs`). | `npm test` 29/29 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 5 | 2026-12-21 08:41:11–08:42:46 | Penguatan validasi Zod Vendor Event (`src/lib/validators/event-vendor.js`, `src/actions/event-vendors.js`, `EventVendorManager.js`, `tests/event-vendor-validators.test.mjs`). | `npm test` 33/33 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 6 | 2026-12-21 09:47:13–09:49:40 | Konsolidasi roster `event_members` (`src/lib/events/get-event-roster.js`, 12 route rundown/tugas/pengadaan Owner & Panitia, `get-finance-data.js`), feedback pending `useFormStatus` (`Button.js`, `EventSponsorCard.js`, `EventSponsorManager.js`, `EventVendorManager.js`), `tests/event-roster.test.mjs`. | `npm test` 37/37 pass, lint exit 0, build exit 0 (19/19 pages) |
+| Batch 7 | 2026-12-21 15:00:49.529–15:12:16.982 | UUID/date/SQL-aligned validator hardening, explicit query errors for Schedule/Tasks/Procurement/Event Divisions, Procurement–Finance guard tests, and >300-line UI decomposition recommendations. | `npm test` 55/55 pass (0 fail, 0 skipped), lint exit 0, build exit 0 (19/19 pages) |
+
+**Next Plan:**
+- **Batch 8:** completed. Procurement, Sponsor, Committee, Event Form, and Task Kanban decompositions have been implemented and verified locally.
+- **Verifikasi lanjutan:** Owner dapat melakukan UAT Preview/staging dan pemeriksaan unduhan XLSX. Pengguna melaporkan dua migration Desember 2026 telah diterapkan ke Supabase Production; laporan tersebut tidak diverifikasi atau diubah oleh pekerjaan Batch 7 ini.
+- **Persetujuan Owner:** tidak ada operasi database yang dilakukan. Commit, push, pembuatan PR, dan operasi deployment tetap di luar scope ini dan memerlukan instruksi/otorisasi terpisah.

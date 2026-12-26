@@ -1,29 +1,67 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requirePanitia } from "@/lib/auth";
-import { EVENT_STATUS_LABELS, getEffectiveEventStatus } from "@/lib/events/status";
-export const metadata = { title: "Detail Event Panitia" };
-const procurementStatusLabel = { not_started: "Belum dimulai", requested: "Diminta", ordered: "Dipesan", purchased: "Sudah dibeli", ready: "Siap digunakan", not_needed: "Tidak diperlukan" };
+import { getPanitiaEventContext } from "@/lib/events/get-event-context";
+import { EVENT_STATUS_LABELS } from "@/lib/events/status";
+
+export const metadata = { title: "Overview Event Panitia" };
+
+const dateFmt = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long",
+  timeZone: "Asia/Jakarta",
+});
+const formatDate = (value) =>
+  value ? dateFmt.format(new Date(`${value}T00:00:00`)) : "—";
+
 export default async function PanitiaEventPage({ params }) {
   const { id } = await params;
-  const { member, supabase } = await requirePanitia();
-  const { data: assignment } = await supabase.from("event_members").select("division,position_title,responsibility")
-    .eq("event_id", id).eq("member_id", member.id).maybeSingle();
-  if (!assignment) notFound();
-  const { data: event } = await supabase.from("events").select("id,name,description,start_date,end_date,location,status,status_mode,planning_start_date,preparation_start_date,evaluation_end_date")
-    .eq("id", id).maybeSingle();
-  if (!event) notFound();
-  const effectiveStatus = getEffectiveEventStatus(event);
-  const [{ data: schedule }, { data: tasks }, { data: procurement }] = await Promise.all([
-    supabase.from("schedule_items").select("id,title,item_date,start_time,end_time,location,notes").eq("event_id", id).order("item_date").order("start_time"),
-    supabase.from("tasks").select("id,title,due_date,status,priority,description").eq("event_id", id).order("due_date"),
-    supabase.from("procurement_items").select("id,name,quantity,unit,status").eq("event_id", id).order("created_at"),
-  ]);
-  return <div className="space-y-5">
-    <Link href="/panitia" className="text-sm text-indigo-700">← Event yang ditugaskan</Link>
-    <section className="rounded-lg border border-zinc-200 bg-white p-5"><p className="text-xs uppercase tracking-wide text-zinc-500">Ruang kerja event</p><h1 className="mt-1 text-2xl font-semibold">{event.name}</h1><p className="mt-1 text-sm font-medium">{EVENT_STATUS_LABELS[effectiveStatus]}</p><p className="mt-2 text-sm text-zinc-600">{event.start_date}{event.end_date ? " – " + event.end_date : ""} · {event.location || "Lokasi belum ditentukan"}</p><p className="mt-3 text-sm font-medium">{assignment.division || "Panitia"}{assignment.position_title ? " · " + assignment.position_title : ""}</p>{assignment.responsibility ? <p className="mt-1 text-sm text-zinc-600">{assignment.responsibility}</p> : null}</section>
-    <section className="rounded-lg border border-zinc-200 bg-white p-5"><h2 className="font-semibold">Rundown</h2>{schedule?.length ? <ul className="mt-3 divide-y divide-zinc-100">{schedule.map((item) => <li key={item.id} className="py-3"><p className="font-medium">{item.title}</p><p className="text-xs text-zinc-500">{item.item_date} · {item.start_time || "Waktu belum diatur"}{item.end_time ? " – " + item.end_time : ""} · {item.location || "Lokasi belum ditentukan"}</p>{item.notes ? <p className="mt-1 text-sm text-zinc-600">{item.notes}</p> : null}</li>)}</ul> : <p className="mt-2 text-sm text-zinc-500">Belum ada item rundown.</p>}</section>
-    <section className="rounded-lg border border-zinc-200 bg-white p-5"><h2 className="font-semibold">Tugas</h2>{tasks?.length ? <ul className="mt-3 divide-y divide-zinc-100">{tasks.map((task) => <li key={task.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{task.title}</p><span className="text-xs text-zinc-500">{task.status} · {task.priority}</span></div>{task.due_date ? <p className="text-xs text-zinc-500">Deadline: {task.due_date}</p> : null}{task.description ? <p className="mt-1 text-sm text-zinc-600">{task.description}</p> : null}</li>)}</ul> : <p className="mt-2 text-sm text-zinc-500">Belum ada tugas.</p>}</section>
-    <section className="rounded-lg border border-zinc-200 bg-white p-5"><h2 className="font-semibold">Pengadaan</h2>{procurement?.length ? <ul className="mt-3 divide-y divide-zinc-100">{procurement.map((item) => <li key={item.id} className="flex justify-between gap-3 py-3"><span className="font-medium">{item.name} <span className="font-normal text-zinc-500">· {item.quantity} {item.unit || ""}</span></span><span className="text-xs text-zinc-500">{procurementStatusLabel[item.status] || item.status}</span></li>)}</ul> : <p className="mt-2 text-sm text-zinc-500">Belum ada data pengadaan.</p>}</section>
-  </div>;
+  const { event, assignment } = await getPanitiaEventContext(id);
+
+  const details = [
+    ["Status saat ini", EVENT_STATUS_LABELS[event.effective_status] || "Draf"],
+    ["Tanggal mulai event", formatDate(event.start_date)],
+    ["Tanggal selesai event", formatDate(event.end_date)],
+    ["Lokasi", event.location || "—"],
+    ["Koordinator", event.coordinator?.full_name || "Belum ditentukan"],
+    [
+      "Peran Anda",
+      `${assignment.division || "Panitia"}${assignment.position_title ? ` · ${assignment.position_title}` : ""}`,
+    ],
+  ];
+
+  return (
+    <div className="space-y-5">
+      <section className="management-panel p-5 sm:p-6">
+        <h2 className="font-semibold">Informasi event</h2>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+          {details.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-zinc-500">{label}</dt>
+              <dd className="mt-1 font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {assignment.responsibility ? (
+          <div className="mt-5 border-t border-[#EEF2F6] pt-4">
+            <h3 className="text-sm font-medium">Tanggung jawab Anda</h3>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700">
+              {assignment.responsibility}
+            </p>
+          </div>
+        ) : null}
+        {event.description ? (
+          <div className="mt-5 border-t border-[#EEF2F6] pt-4">
+            <h3 className="text-sm font-medium">Deskripsi event</h3>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700">
+              {event.description}
+            </p>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="management-panel p-5 sm:p-6">
+        <h2 className="font-semibold">Kelola operasional event</h2>
+        <p className="mt-1 text-sm text-zinc-600">
+          Gunakan navigasi di atas untuk mengelola rundown, tugas, vendor event, sponsor, pengadaan, keuangan manual, dan ekspor data untuk event ini.
+        </p>
+      </section>
+    </div>
+  );
 }

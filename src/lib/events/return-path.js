@@ -13,19 +13,23 @@ const EVENT_SECTIONS = new Set([
   "/keuangan/categories",
   "/keuangan/transactions",
   "/keuangan/commitments",
+  "/vendors",
+  "/sponsors",
   "/ekspor",
 ]);
 
-// Redirect hanya boleh kembali ke halaman dalam event yang sama.
+// Redirect hanya boleh kembali ke halaman dalam event yang sama (Owner atau Panitia).
 // Nilai return_to berasal dari hidden input, jadi tetap divalidasi di server.
-export function getEventReturnPath(eventId, formData) {
-  const basePath = `/events/${eventId}`;
+export function getEventReturnPath(eventId, formData, defaultBase = `/events/${eventId}`) {
   const requestedPath = String(formData.get("return_to") || "");
-  const belongsToEvent =
-    requestedPath === basePath || requestedPath.startsWith(`${basePath}/`);
+  const bases = [`/events/${eventId}`, `/panitia/events/${eventId}`];
 
-  if (!belongsToEvent) return basePath;
+  for (const basePath of bases) {
+    if (requestedPath === basePath || requestedPath.startsWith(`${basePath}/`)) {
+      const suffix = requestedPath.slice(basePath.length);
+      return EVENT_SECTIONS.has(suffix) ? requestedPath : basePath;
+    }
+  }
 
-  const suffix = requestedPath.slice(basePath.length);
-  return EVENT_SECTIONS.has(suffix) ? requestedPath : basePath;
+  return defaultBase;
 }

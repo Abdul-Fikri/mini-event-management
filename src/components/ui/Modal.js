@@ -7,7 +7,10 @@ export default function Modal({ open, onClose, title, description, children, siz
   const descriptionId = useId();
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;

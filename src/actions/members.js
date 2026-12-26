@@ -144,22 +144,32 @@ export async function deleteMember(formData) {
 
   if (lookupError || !member) throw new Error("Anggota tidak ditemukan pada grup ini.");
 
+  const { error } = await supabase.from("members").delete().eq("id", id).eq("group_id", group.id);
+  if (error) throw new Error("Data anggota gagal dihapus.");
+
   if (member.auth_user_id) {
-    let admin;
     try {
-      admin = createAdminClient();
-    } catch {
-      throw new Error("Konfigurasi server akun belum lengkap; anggota dan akun tidak dihapus.");
-    }
-    const { error: authError } = await admin.auth.admin.deleteUser(member.auth_user_id);
-    if (authError) {
-      console.error("[deleteMember] auth delete:", authError.code, authError.message);
-      throw new Error("Akun Panitia gagal dihapus; data anggota tetap dipertahankan.");
+      const admin = createAdminClient();
+      const [
+        { data: ownedGroup, error: ownedGroupError },
+        { data: otherMembership, error: otherMembershipError },
+      ] = await Promise.all([
+        admin.from("groups").select("id").eq("owner_id", member.auth_user_id).limit(1).maybeSingle(),
+        admin.from("members").select("id").eq("auth_user_id", member.auth_user_id).limit(1).maybeSingle(),
+      ]);
+
+      // Only delete the Supabase Auth user if they do not own a group and have no
+      // memberships in other groups; otherwise unlink only so their data stays intact.
+      if (!ownedGroupError && !otherMembershipError && !ownedGroup && !otherMembership) {
+        const { error: authError } = await admin.auth.admin.deleteUser(member.auth_user_id);
+        if (authError) {
+          console.error("[deleteMember] auth delete:", authError.code, authError.message);
+        }
+      }
+    } catch (adminError) {
+      console.error("[deleteMember] admin check failed (member unlinked):", adminError?.message);
     }
   }
-
-  const { error } = await supabase.from("members").delete().eq("id", id).eq("group_id", group.id);
-  if (error) throw new Error("Akun telah diproses, tetapi data anggota gagal dihapus.");
 
   revalidatePath("/dashboard");
   revalidatePath("/members");

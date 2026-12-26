@@ -13,7 +13,7 @@ const dateFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone
 const statusLabel = { todo: "Belum dikerjakan", in_progress: "Sedang dikerjakan", done: "Selesai", blocked: "Terhambat" };
 const priorityLabel = { low: "Rendah", medium: "Sedang", high: "Tinggi" };
 
-export default function TaskSection({ eventId, tasks, members }) {
+export default function TaskSection({ eventId, tasks, members, eventBasePath = `/events/${eventId}` }) {
   const [page, setPage] = useState(1);
   const [activeTask, setActiveTask] = useState(null);
   const memberById = new Map(members.map((member) => [member.id, member]));
@@ -23,7 +23,7 @@ export default function TaskSection({ eventId, tasks, members }) {
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
   const visibleTasks = tasks.slice(startIndex, startIndex + PAGE_SIZE);
-  const basePath = `/events/${eventId}/tugas`;
+  const basePath = `${eventBasePath}/tugas`;
   const returnTo = `${basePath}/all`;
 
   return (

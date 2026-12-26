@@ -16,7 +16,7 @@ const statusLabel = { not_started: "Belum dimulai", requested: "Diminta", ordere
 const procurementTypeLabel = { purchase: "Pembelian", borrow: "Peminjaman", inventory: "Inventaris", sponsor: "Kontribusi Sponsor" };
 const dateFmt = (value) => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(value + "T00:00:00")) : "—";
 
-export default function ProcurementSection({ eventId, items, members, categories, vendors = [], sponsorContributions = [], linkedProcurementIds = [], procurementError = "", standalone = false }) {
+export default function ProcurementSection({ eventId, items, members, categories, vendors = [], sponsorContributions = [], linkedProcurementIds = [], procurementError = "", standalone = false, eventBasePath = `/events/${eventId}` }) {
   const [page, setPage] = useState(1);
   const [activeItem, setActiveItem] = useState(null);
   const memberById = new Map(members.map((member) => [member.id, member]));
@@ -33,7 +33,7 @@ export default function ProcurementSection({ eventId, items, members, categories
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
   const visibleItems = items.slice(startIndex, startIndex + PAGE_SIZE);
-  const basePath = `/events/${eventId}/pengadaan`;
+  const basePath = `${eventBasePath}/pengadaan`;
   const returnTo = standalone ? `${basePath}/all` : basePath;
 
   return (
@@ -105,8 +105,8 @@ export default function ProcurementSection({ eventId, items, members, categories
                         {isPurchase ? <div><dt className="text-zinc-500">Tanggal pembelian</dt><dd>{dateFmt(item.purchased_date)}</dd></div> : isBorrow ? <div><dt className="text-zinc-500">Rencana pengembalian</dt><dd>{dateFmt(item.expected_return_date)}</dd></div> : null}
                       </dl>
                       {item.notes ? <p className="mt-2 whitespace-pre-wrap text-xs text-zinc-500">Catatan: {item.notes}</p> : null}
-                      {item.status === "ordered" ? <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`/events/${eventId}/keuangan`}>Lihat komitmen di Keuangan →</Link> : null}
-                      {isPurchased && isLinked ? <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`/events/${eventId}/keuangan`}>Lihat transaksi di Keuangan →</Link> : null}
+                      {item.status === "ordered" ? <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`${eventBasePath}/keuangan`}>Lihat komitmen di Keuangan →</Link> : null}
+                      {isPurchased && isLinked ? <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`${eventBasePath}/keuangan`}>Lihat transaksi di Keuangan →</Link> : null}
                       {isBorrow && item.status === "ready" && !item.returned_at ? <form action={markProcurementReturned} className="mt-3"><input type="hidden" name="event_id" value={eventId}/><input type="hidden" name="item_id" value={item.id}/><input type="hidden" name="return_to" value={returnTo}/><button type="submit" className="rounded-xl border border-[#D7E6F5] bg-white px-3 py-2 text-sm font-semibold text-[#407BB0] hover:bg-[#F0F5FA]">Tandai dikembalikan</button></form> : null}
                       {isPurchased && !isLinked ? (
                         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
@@ -152,7 +152,7 @@ export default function ProcurementSection({ eventId, items, members, categories
         title={activeItem?.mode === "edit" ? "Edit kebutuhan pengadaan" : "Tambah kebutuhan pengadaan"}
         description={activeItem?.mode === "edit" ? "Perbarui kebutuhan, jenis pengadaan, progres, dan detailnya." : "Catat kebutuhan event, jenis pengadaan, dan penanggung jawabnya."}
       >
-        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} vendors={vendors} sponsorContributions={sponsorContributions} item={activeItem.item ?? null} returnTo={returnTo} /> : null}
+        {activeItem ? <ProcurementForm key={activeItem.mode === "edit" ? activeItem.item.id : "new-procurement-item"} eventId={eventId} members={members} categories={categories} vendors={vendors} sponsorContributions={sponsorContributions} item={activeItem.item ?? null} returnTo={returnTo} eventBasePath={eventBasePath} /> : null}
       </Modal>
     </section>
   );

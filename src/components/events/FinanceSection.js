@@ -9,6 +9,11 @@ import BudgetCategoryForm from "@/components/events/BudgetCategoryForm";
 import TransactionForm from "@/components/events/TransactionForm";
 import ListPagination from "@/components/ui/ListPagination";
 import Modal from "@/components/ui/Modal";
+import {
+  getFinanceErrorMessage,
+  getTransactionSourceMeta,
+  summarizeEventFinance,
+} from "@/lib/events/finance";
 
 const PAGE_SIZE = 5;
 const currency = (value) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value ?? 0));
@@ -25,35 +30,33 @@ export default function FinanceSection({
   categories,
   transactions,
   members,
+  recorderMembers = members,
   commitments = [],
   financeError = "",
   standaloneView = null,
+  eventBasePath = `/events/${eventId}`,
 }) {
   const [categoryPage, setCategoryPage] = useState(1);
   const [transactionPage, setTransactionPage] = useState(1);
   const [commitmentPage, setCommitmentPage] = useState(1);
   const [activeForm, setActiveForm] = useState(null);
 
-  const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + Number(item.amount), 0);
-  const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
-  const planned = categories.reduce((sum, category) => sum + Number(category.planned_amount), 0);
-  const committed = commitments.reduce((sum, item) => sum + (item.est_unit_price == null ? 0 : Number(item.est_unit_price) * Number(item.quantity)), 0);
-  const unpricedCommitments = commitments.filter((item) => item.est_unit_price == null).length;
-  const remainingAfterCommitment = planned - expense - committed;
-  const cash = income - expense;
+  const {
+    income,
+    expense,
+    planned,
+    committed,
+    unpricedCommitments,
+    remainingAfterCommitment,
+    cash,
+    expenseByCategory,
+    commitmentByCategory,
+  } = summarizeEventFinance({ targetBudget, categories, transactions, commitments });
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const memberById = new Map(members.map((member) => [member.id, member]));
-  const expenseByCategory = new Map();
-  const commitmentByCategory = new Map();
+  const errorAlert = getFinanceErrorMessage(financeError, standaloneView ?? "all");
 
-  transactions.filter((item) => item.type === "expense" && item.category_id).forEach((item) => {
-    expenseByCategory.set(item.category_id, (expenseByCategory.get(item.category_id) ?? 0) + Number(item.amount));
-  });
-  commitments.filter((item) => item.category_id && item.est_unit_price != null).forEach((item) => {
-    commitmentByCategory.set(item.category_id, (commitmentByCategory.get(item.category_id) ?? 0) + Number(item.est_unit_price) * Number(item.quantity));
-  });
-
-  const basePath = `/events/${eventId}/keuangan`;
+  const basePath = `${eventBasePath}/keuangan`;
   const returnTo = standaloneView ? `${basePath}/${standaloneView}` : basePath;
   const categoryTotalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
   const transactionTotalPages = Math.max(1, Math.ceil(transactions.length / PAGE_SIZE));
@@ -110,10 +113,15 @@ export default function FinanceSection({
   });
 
   const transactionCards = (rows) => rows.map((transaction) => {
-    const linkedToProcurement = Boolean(transaction.procurement_item_id);
-    const historicalProcurement = !linkedToProcurement && String(transaction.reference ?? "").startsWith("Pengadaan otomatis");
-    const fromProcurement = linkedToProcurement || historicalProcurement;
-    const fromSponsor = Boolean(transaction.sponsor_receipt_id);
+    const {
+      historicalProcurement,
+      fromProcurement,
+      fromSponsor,
+      isReadOnly,
+      sourceLabel,
+      managedLabel,
+      managedPathSuffix,
+    } = getTransactionSourceMeta(transaction);
 
     return (
       <article key={transaction.id} className="management-card p-4">
@@ -122,14 +130,18 @@ export default function FinanceSection({
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="font-medium">{transaction.description}</h4>
               <span className={`rounded-full px-2 py-0.5 text-xs ${transaction.type === "income" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{transaction.type === "income" ? "Pemasukan" : "Pengeluaran"}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${fromProcurement ? "bg-blue-50 text-blue-700" : "bg-zinc-100 text-zinc-600"}`}>{fromProcurement ? "Sumber: Pengadaan" : fromSponsor ? "Sumber: Sponsor" : "Input manual"}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${fromProcurement ? "bg-blue-50 text-blue-700" : fromSponsor ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"}`}>{sourceLabel}</span>
             </div>
             <p className={`mt-1 font-semibold ${transaction.type === "income" ? "text-emerald-700" : ""}`}>{currency(transaction.amount)}</p>
             <p className="mt-1 text-xs text-zinc-500">{dateFmt(transaction.trx_date)} · {categoryById.get(transaction.category_id)?.name ?? "Tanpa kategori"} · {memberById.get(transaction.recorded_by)?.full_name ?? "Pencatat tidak ditentukan"}</p>
             {transaction.reference ? <p className="mt-1 text-xs text-zinc-500">Referensi: {transaction.reference}</p> : null}
-            {linkedToProcurement ? <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`/events/${eventId}/pengadaan`}>Dikelola dari Pengadaan →</Link> : historicalProcurement ? <p className="mt-2 text-xs text-zinc-500">Item Pengadaan asal sudah dihapus; transaksi tetap dipertahankan sebagai riwayat keuangan.</p> : null}
+            {isReadOnly ? (
+              <Link className="mt-2 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`${eventBasePath}${managedPathSuffix}`}>{managedLabel} →</Link>
+            ) : historicalProcurement ? (
+              <p className="mt-2 text-xs text-zinc-500">Item Pengadaan asal sudah dihapus; transaksi tetap dipertahankan sebagai riwayat keuangan.</p>
+            ) : null}
           </div>
-          {!linkedToProcurement ? (
+          {!isReadOnly ? (
             <div className="flex shrink-0 items-center gap-2 sm:pl-3">
               <button
                 type="button"
@@ -145,7 +157,7 @@ export default function FinanceSection({
                 <ConfirmDeleteButton message={`Hapus transaksi "${transaction.description}"?`}>Hapus</ConfirmDeleteButton>
               </form>
             </div>
-          ) : <span className="self-start text-xs text-zinc-500">Dikelola dari Pengadaan</span>}
+          ) : <span className="self-start text-xs text-zinc-500">{managedLabel}</span>}
         </div>
       </article>
     );
@@ -166,7 +178,7 @@ export default function FinanceSection({
       {activeForm?.type === "category" ? (
         <BudgetCategoryForm key={activeForm.data?.id ?? "new-budget-category"} eventId={eventId} category={activeForm.data ?? null} returnTo={returnTo} />
       ) : activeForm?.type === "transaction" ? (
-        <TransactionForm key={activeForm.data?.id ?? "new-finance-transaction"} eventId={eventId} categories={categories} members={members} transaction={activeForm.data ?? null} returnTo={returnTo} />
+        <TransactionForm key={activeForm.data?.id ?? "new-finance-transaction"} eventId={eventId} categories={categories} members={recorderMembers} transaction={activeForm.data ?? null} returnTo={returnTo} />
       ) : null}
     </Modal>
   );
@@ -176,7 +188,7 @@ export default function FinanceSection({
       <div>
         <p className="font-medium">{item.name}</p>
         <p className="text-xs text-zinc-600">{Number(item.quantity)} {item.unit ?? "unit"} · {categoryById.get(item.category_id)?.name ?? "Tanpa kategori"}</p>
-        <Link className="mt-1 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`/events/${eventId}/pengadaan`}>Lihat item Pengadaan →</Link>
+        <Link className="mt-1 inline-block text-xs font-semibold text-[#407BB0] hover:text-[#32628E] hover:underline" href={`${eventBasePath}/pengadaan`}>Lihat item Pengadaan →</Link>
       </div>
       <p className="font-medium tabular-nums">{item.est_unit_price == null ? "Estimasi belum diisi" : currency(Number(item.est_unit_price) * Number(item.quantity))}</p>
     </div>
@@ -190,7 +202,7 @@ export default function FinanceSection({
           <h2 className="mt-2 text-xl font-semibold">Semua kategori anggaran</h2>
           <p className="text-sm text-zinc-600">Kelola kategori dan pantau anggaran, pengeluaran aktual, serta komitmen per kategori.</p>
         </div>
-        {financeError === "category_in_use" ? <Alert>Kategori tidak dapat dihapus karena masih digunakan oleh transaksi. Ubah atau hapus transaksi terkait terlebih dahulu.</Alert> : null}
+        {errorAlert ? <Alert>{errorAlert}</Alert> : null}
         {categories.length ? <><PageSummary startIndex={categoryStart} visibleCount={visibleCategories.length} total={categories.length} label="kategori" /><div className="space-y-3">{categoryCards(visibleCategories)}</div><ListPagination currentPage={currentCategoryPage} totalPages={categoryTotalPages} onPageChange={setCategoryPage} /></> : <p className="management-empty p-5 text-center text-sm text-[#64748B]">Belum ada kategori anggaran.</p>}
         {formModal}
       </section>
@@ -205,7 +217,7 @@ export default function FinanceSection({
           <h2 className="mt-2 text-xl font-semibold">Semua riwayat transaksi</h2>
           <p className="text-sm text-zinc-600">Seluruh pemasukan dan pengeluaran aktual event. Transaksi yang berasal dari Pengadaan tetap dikelola melalui Pengadaan.</p>
         </div>
-        {financeError === "procurement_managed" ? <Alert>Transaksi ini dibuat dari Pengadaan dan dikelola dari sana. Edit atau hapus item Pengadaan terkait agar pencatatan tetap sinkron.</Alert> : null}
+        {errorAlert ? <Alert>{errorAlert}</Alert> : null}
         {transactions.length ? <><PageSummary startIndex={transactionStart} visibleCount={visibleTransactions.length} total={transactions.length} label="transaksi" /><div className="space-y-3">{transactionCards(visibleTransactions)}</div><ListPagination currentPage={currentTransactionPage} totalPages={transactionTotalPages} onPageChange={setTransactionPage} /></> : <p className="management-empty p-5 text-center text-sm text-[#64748B]">Belum ada transaksi keuangan.</p>}
         {formModal}
       </section>
@@ -228,8 +240,7 @@ export default function FinanceSection({
   return (
     <section className="management-panel space-y-5 p-5 sm:p-6">
       <div><h2 className="text-lg font-semibold">Anggaran dan keuangan</h2><p className="text-sm text-zinc-600">Pantau seluruh pemasukan, pengeluaran aktual, dan komitmen pembelian dari Pengadaan dalam satu pencatatan.</p></div>
-      {financeError === "category_in_use" ? <Alert>Kategori tidak dapat dihapus karena masih digunakan oleh transaksi. Ubah atau hapus transaksi terkait terlebih dahulu.</Alert> : null}
-      {financeError === "procurement_managed" ? <Alert>Transaksi ini dibuat dari Pengadaan dan dikelola dari sana. Edit atau hapus item Pengadaan terkait agar pencatatan tetap sinkron.</Alert> : null}
+      {errorAlert ? <Alert>{errorAlert}</Alert> : null}
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <div className="management-stat p-3"><p className="text-xs text-zinc-500">Target anggaran event</p><p className="mt-1 font-semibold">{currency(targetBudget)}</p></div>

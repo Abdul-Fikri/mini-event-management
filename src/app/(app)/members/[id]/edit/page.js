@@ -15,7 +15,7 @@ export default async function EditMemberPage({ params, searchParams }) {
   const supabase = await createClient();
   const { data: member } = await supabase
     .from("members")
-    .select("id,full_name,contact")
+    .select("id,full_name,contact,auth_user_id,account_email")
     .eq("id", id)
     .eq("group_id", group.id)
     .maybeSingle();

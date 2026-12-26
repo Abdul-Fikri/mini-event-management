@@ -1,5 +1,38 @@
 import { z } from "zod";
 
+export const uuidSchema = z.string().uuid("ID tidak valid.");
+export const nullableUuidSchema = uuidSchema.nullable();
+
+export function isValidCalendarDate(value) {
+  if (typeof value !== "string") return false;
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+
+  const parsed = new Date(0);
+  parsed.setUTCHours(0, 0, 0, 0);
+  parsed.setUTCFullYear(year, month - 1, day);
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+export const calendarDateSchema = z.string().refine(
+  isValidCalendarDate,
+  "Tanggal tidak valid."
+);
+export const optionalCalendarDateSchema = z
+  .union([calendarDateSchema, z.literal("")])
+  .transform((value) => value || null);
+
 // Mengambil nilai form sebagai string (null/File menjadi string kosong).
 export function readForm(formData, fields) {
   const values = {};

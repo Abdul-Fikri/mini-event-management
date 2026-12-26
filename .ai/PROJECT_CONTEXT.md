@@ -300,6 +300,22 @@ Panitia card action layout: keep **Edit** beside **Keluarkan** in the card's top
 
 The Procurement create/edit modal must preserve draft values when the Owner switches among purchase, borrow, and inventory types. Keep conditional fields mounted and hide them visually rather than unmounting them; retain purchase-only values and expected-return date while switching. On Server Action validation/business-rule errors, restore submitted values and selected type/status so the modal does not reset. Persistence remains type-specific in the Server Action; this is UI state preservation, not a database change.
 
+## Sponsor card decomposition — 23 December 2026
+
+The Sponsor Event UI keeps aggregate totals and sponsor-status ownership in `EventSponsorCard.js`. Contribution display/addition, benefit display/addition/status update, and cash receipt entry are separated into focused components under `src/components/events/sponsors/`. Shared input styling and currency formatting remain presentation-only helpers. Preserve the existing Server Actions, hidden event/return IDs, receipt eligibility rules, pending feedback, and no-change database boundaries.
+
+## Committee list decomposition — 23 December 2026
+
+`EventCommitteeList.js` owns local state and modal composition. Search/division controls live in `EventCommitteeFilters.js`, assignment card rendering and delete/edit actions live in `EventCommitteeCard.js`, and pure search/filter/pagination/initials derivation lives in `src/lib/events/committee.js`. Preserve `saveEventMember`, `deleteEventMember`, event/assignment/return hidden fields, division/position/responsibility data, standalone paths, and five-record pagination.
+
+## Event form timeline decomposition — 23 December 2026
+
+`EventForm.js` retains mode/status/date state and automatic status preview calculation. `EventTimelineSection.js` renders the automatic/manual status controls and planning/preparation/evaluation fields while receiving state and callbacks from the parent. Preserve `saveEvent`, submitted-value restoration, legacy-past-date behavior, timeline validation, and Asia/Jakarta current-date rules.
+
+## Task Kanban decomposition — 23 December 2026
+
+`TaskKanbanBoard.js` retains board state, optimistic status updates, rollback, pending-task refs/state, drag/drop handling, feedback, and edit/add modal ownership. `TaskKanbanColumn.js` renders each status column and `TaskKanbanCard.js` renders task controls. `src/lib/events/task-kanban.js` holds presentation metadata and deadline formatting. Preserve `updateTaskStatus`, `deleteTask`, `TaskForm`, event-scoped roster data, server validation, and return paths.
+
 
 ## Feature note — Panitia account management (2026-11-28)
 

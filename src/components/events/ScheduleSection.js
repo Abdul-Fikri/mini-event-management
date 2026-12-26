@@ -12,7 +12,7 @@ const PAGE_SIZE = 5;
 const dateFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" });
 const timeFmt = (value) => value ? value.slice(0, 5) : "—";
 
-export default function ScheduleSection({ eventId, eventStartDate, schedule, members, standalone = false }) {
+export default function ScheduleSection({ eventId, eventStartDate, schedule, members, standalone = false, eventBasePath = `/events/${eventId}` }) {
   const [page, setPage] = useState(1);
   const [activeItem, setActiveItem] = useState(null);
   const memberById = new Map(members.map((member) => [member.id, member]));
@@ -20,7 +20,7 @@ export default function ScheduleSection({ eventId, eventStartDate, schedule, mem
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
   const visibleSchedule = schedule.slice(startIndex, startIndex + PAGE_SIZE);
-  const basePath = `/events/${eventId}/rundown`;
+  const basePath = `${eventBasePath}/rundown`;
   const returnTo = standalone ? `${basePath}/all` : basePath;
 
   return (
